@@ -1,6 +1,9 @@
 node_modules
 data
 *.zip
+.env
+.env.*
+party-tests.js
 test.js
 round-tests.js
 *.png

@@ -1,3 +1,5 @@
+import { items, tints, steps, lobbySpots } from "./party.js";
+import { maps, floats } from "./shared.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "./RoundedBoxGeometry.js";
 import {
@@ -166,7 +168,10 @@ function sparkle(parent, x, y, z, size, color) {
   obj.scale.setScalar(size);
   return obj;
 }
-function cat(parent, look) {
+function cat(parent, look, gear = {}) {
+  const has = (slot) => gear[slot] != null;
+  const variant = (slot) => items[gear[slot]]?.v ?? 0;
+  const paint = (slot, fallback) => items[gear[slot]]?.color ?? fallback;
   let [
     color,
     skin,
@@ -203,6 +208,13 @@ function cat(parent, look) {
     glasses = 2;
     shoe = aqua;
   }
+  coat = paint(13, paint(0, coat));
+  shoe = paint(2, shoe);
+  if (has(6)) glasses = 0;
+  if (has(5)) hat = 0;
+  if (has(3) || has(4)) hair = 0;
+  if (has(9)) mask = 0;
+  if (has(20)) emote = variant(20) + 5;
   const root = group(parent),
     body = group(root),
     head = group(body, 0, 1.73, 0),
@@ -215,7 +227,16 @@ function cat(parent, look) {
   const stripe = new T.Color(fur).multiplyScalar(0.47).getHex();
   const dark = markings ? 0x34284c : stripe;
   const phase = parent === stage ? 0 : parent.children.length * 1.73;
-  oval(body, [navy, 0x892850, 0x177573][pants], 0, 0.55, 0, 0.49, 0.33, 0.41);
+  oval(
+    body,
+    paint(1, [navy, 0x892850, 0x177573][pants]),
+    0,
+    0.55,
+    0,
+    0.49,
+    0.33,
+    0.41,
+  );
   oval(body, coat, 0, 0.91, 0, 0.54, 0.56, 0.45);
   drum(body, white, 0, 0.648, 0, 0.492, 0.085);
   box(body, white, 0, 0.911, 0.443, 0.06, 0.52, 0.045, 0.02);
@@ -543,6 +564,198 @@ function cat(parent, look) {
     drum(head, ink, 0, 1.07, 0, 0.339, 0.438, 1.16);
     drum(head, pink, 0, 0.979, 0, 0.363, 0.094);
   }
+  const buddy = group(root, 1.08, 0.56, 0.27),
+    aura = group(root),
+    tracks = group(root);
+  if (has(3) || has(4)) {
+    const v = variant(3),
+      tint = paint(4, 0x552338);
+    if (v === 0)
+      for (const s of [-1, 1])
+        for (let i = 0; i < 7; i++)
+          oval(
+            head,
+            tint,
+            s * (0.63 + 0.055 * Math.sin(i * 2)),
+            0.73 - i * 0.13,
+            0.47,
+            0.105,
+          );
+    else if (v === 1)
+      for (let i = 0; i < 13; i++)
+        oval(
+          head,
+          tint,
+          0.565 * Math.cos(i * 2.4),
+          0.746 + 0.18 * Math.sin(i * 2.4),
+          i % 2 ? 0.28 : -0.09,
+          0.301,
+        );
+    else if (v === 3 || v === 7)
+      for (const s of v === 3 ? [-1, 1] : [0])
+        oval(head, tint, s * 0.515, 0.935, 0, 0.298);
+    else
+      for (let j = 0; j < 5; j++)
+        oval(
+          head,
+          tint,
+          (j - 2) * 0.164,
+          0.735,
+          0.401,
+          0.118 + (v % 3) * 0.035,
+          0.157 + v * 0.025,
+          0.156,
+        ).rotation.z = (v - 5) * 0.24 + j * 0.065;
+  }
+  if (has(5)) {
+    const c = paint(5),
+      v = variant(5);
+    if (v === 7) band(head, c, 0, 1.175, 0, 0.475, 0.052).rotation.x = pi / 2;
+    else if (v === 3 || v === 8) {
+      drum(head, c, 0, 0.84, 0, 0.589, 0.086);
+      drum(head, c, 0, 1.115, 0, 0.396, 0.61, v === 3 ? 0.025 : 0.617);
+    } else if (v === 4 || v === 9) {
+      drum(head, c, 0, 0.957, 0, 0.076, 0.42);
+      for (const s of [-1, 1])
+        oval(head, c, 0.15 * s, 1.11, 0, 0.191, 0.099, 0.085).rotation.z =
+          s * 0.48;
+    } else {
+      drum(head, c, 0, 0.807, 0, 0.48 + v * 0.031, 0.127);
+      oval(head, c, 0, 0.85, 0, 0.45, 0.22 + v * 0.022, 0.41);
+      sparkle(head, 0, 0.883, 0.421, 0.11, gold);
+    }
+  }
+  if (has(6))
+    for (const s of [-1, 1]) {
+      const v = variant(6);
+      if (v === 5 && s === 1) continue;
+      if (v % 3 === 0)
+        box(
+          head,
+          paint(6),
+          s * 0.334,
+          0.141,
+          0.796,
+          0.624,
+          0.264,
+          0.098,
+          0.047,
+        );
+      else
+        band(head, paint(6), s * 0.36, 0.142, 0.801, 0.194 + 0.009 * v, 0.036);
+    }
+  if (has(7)) {
+    const v = variant(7);
+    for (const s of [-1, 1])
+      oval(
+        head,
+        paint(7),
+        s * 0.394,
+        0.321,
+        0.687,
+        0.109,
+        0.029,
+        0.035,
+      ).rotation.z = s * (v - 4) * 0.17;
+    oval(
+      head,
+      ink,
+      0,
+      -0.268,
+      0.8,
+      0.053 + v * 0.011,
+      0.023 + 0.026 * (v % 4),
+      0.019,
+    );
+  }
+  if (has(9))
+    box(
+      head,
+      paint(9),
+      0,
+      -0.248,
+      0.818,
+      0.858 + 0.042 * variant(9),
+      0.337,
+      0.121,
+      0.06,
+    );
+  if (has(10)) {
+    box(body, paint(10), 0, 0.951, -0.505, 0.832, 0.791, 0.422, 0.155);
+    box(body, white, 0, 0.863, -0.733, 0.611, 0.357, 0.132, 0.064);
+    for (const s of [-1, 1])
+      box(body, paint(10), s * 0.286, 1.05, 0.369, 0.088, 0.48, 0.073, 0.031);
+  }
+  if (has(11)) {
+    box(body, gold, 0.456, 0.82, -0.523, 0.026, 0.325, 0.026);
+    sparkle(body, 0.456, 0.62, -0.52, 0.134, paint(11));
+  }
+  if (has(12))
+    for (const s of [-1, 1])
+      oval(
+        body,
+        paint(12),
+        s * 0.138,
+        1.071,
+        0.485,
+        0.166,
+        0.076 + 0.011 * variant(12),
+        0.049,
+      ).rotation.z = s * 0.18;
+  if (has(13)) {
+    const v = variant(13);
+    if (v === 6) sign(body, "67", 0, 0.91, 0.472, 0.45, 0.213, "#352655");
+    else if (v === 4 || v === 9) {
+      drum(head, 0x478e48, 0, 0.95, 0, 0.061, 0.34);
+      oval(head, 0x88cc51, 0.19, 1.12, 0, 0.26, 0.124, 0.08).rotation.z = 0.39;
+    } else {
+      band(body, paint(13), 0, 1.134, 0, 0.522, 0.098).rotation.x = pi / 2;
+      sparkle(head, 0, 0.609, 0.584, 0.164, paint(13));
+    }
+  }
+  if (has(14)) {
+    const v = variant(14);
+    oval(buddy, paint(14), 0, 0, 0, 0.28, 0.234 + v * 0.012, 0.26);
+    for (const s of [-1, 1]) {
+      oval(buddy, ink, 0.096 * s, 0, 0.24, 0.029, 0.06, 0.021);
+      oval(
+        buddy,
+        paint(14),
+        0.158 * s,
+        0.219,
+        0,
+        0.069,
+        0.061 + 0.021 * v,
+        0.086,
+      );
+    }
+  }
+  if (has(15))
+    for (let i = 0; i < 7; i++) {
+      const a = (i * pi * 2) / 7;
+      sparkle(
+        aura,
+        Math.sin(a),
+        0.384 + i * 0.263,
+        Math.cos(a),
+        0.069,
+        flat(paint(15)),
+      );
+    }
+  if (has(16))
+    for (let i = 0; i < 6; i++)
+      oval(
+        tracks,
+        flat(paint(16)),
+        i % 2 ? 0.184 : -0.184,
+        0.077,
+        -0.35 - i * 0.281,
+        0.11,
+        0.015,
+        0.153,
+      );
+  const born = performance.now() / 1000;
+
   let stride = 0,
     motion = 0,
     airborne = 0,
@@ -553,8 +766,28 @@ function cat(parent, look) {
     tumble = 0;
   return {
     root,
+    head,
     body,
-    animate(t, run, dance, fall, dt, y = 0, hit = 0, push = 0) {
+    animate(
+      t,
+      run,
+      dance,
+      fall,
+      dt,
+      y = 0,
+      hit = 0,
+      push = 0,
+      activeEmote = emote,
+      sitting = false,
+    ) {
+      const entry = has(18) ? Math.max(0, 1 - (t - born) / 1.2) : 0;
+      const style = variant(17);
+      const action = entry ? variant(18) + 5 : (activeEmote ?? emote);
+      dance = dance || entry > 0;
+      buddy.position.y = 0.57 + 0.13 * Math.sin(4 * t);
+      aura.rotation.y = t * 1.9;
+      tracks.visible = run;
+
       const ease = 1 - Math.exp(-14 * dt);
       motion += (Number(run) - motion) * ease;
       danceMix += (Number(dance) - danceMix) * ease;
@@ -563,11 +796,11 @@ function cat(parent, look) {
       previousY = y;
       impact *= Math.exp(-9 * dt);
       airborne += (Number(y > 0.06) - airborne) * ease;
-      stride += dt * (8 + motion * 6);
+      stride += dt * (8 + motion * (6 + style * 0.64));
       const walk = Math.sin(stride) * motion * (1 - airborne);
       const breathe = Math.sin(t * 3.4 + phase);
-      const beat = Math.sin(t * 8 + phase),
-        hop = danceMix * Math.abs(beat) * (emote === 1 ? 0.37 : 0.11);
+      const beat = Math.sin(t * (8 + (action % 4) * 1.3) + phase),
+        hop = danceMix * Math.abs(beat) * (action === 1 ? 0.37 : 0.11);
       const stretch =
         0.046 * airborne - 0.169 * impact + 0.014 * breathe - 0.064 * hit;
       body.scale.set(1 - stretch * 0.46, 1 + stretch, 1 - stretch * 0.46);
@@ -575,7 +808,10 @@ function cat(parent, look) {
       body.rotation.x =
         0.175 * motion - 0.23 * airborne - 0.42 * hit + 0.245 * push;
       body.rotation.z = 1.53 * tumble + 0.065 * walk + beat * danceMix * 0.135;
-      if (dance && emote === 2) spin += dt * 6.28;
+      if (sitting) body.position.y += 0.31;
+      if (entry) body.position.y += Math.sin(entry * pi) * 0.48;
+      body.rotation.z += motion * Math.sin(stride) * style * 0.021;
+      if (dance && action === 2) spin += dt * 6.28;
       else spin += Math.atan2(-Math.sin(spin), Math.cos(spin)) * ease;
       body.rotation.y = spin + 0.126 * walk;
       head.rotation.z = 0.041 * breathe - 0.08 * walk + beat * danceMix * 0.137;
@@ -595,15 +831,35 @@ function cat(parent, look) {
           leg = legs[i];
         ears[i].rotation.z =
           -s * (0.32 + 0.045 * breathe + 0.257 * impact + 0.09 * walk);
-        eyes[i].scale.y = blink;
+        eyes[i].scale.y = blink * (has(8) ? 0.49 + variant(8) * 0.119 : 1);
+        if (has(8)) eyes[i].rotation.z = s * (variant(8) - 4) * 0.088;
         leg.rotation.x = s * (walk * 0.94 + airborne * 0.67) - 0.19 * airborne;
         leg.position.y = 0.48 + 0.126 * Math.max(0, s * walk);
         leg.rotation.z =
           s * (0.092 + 0.21 * airborne + 0.084 * danceMix * beat);
         arm.rotation.x = -s * walk * 0.87 - 1.42 * push;
         let pose = 1.72 + beat * s * 0.87;
-        if (emote === 3) pose = i ? 2.54 + 0.33 * beat : 0.67;
-        if (emote === 4) pose = i ? 0.34 : 2.33 + 0.47 * Math.sin(16 * t);
+        if (action === 3) pose = i ? 2.54 + 0.33 * beat : 0.67;
+        if (action === 4) pose = i ? 0.34 : 2.33 + 0.47 * Math.sin(16 * t);
+        if (sitting) leg.rotation.x = -1.42;
+        if (action >= 5) {
+          const style = action - 5;
+          pose =
+            [
+              1.21 + beat * s,
+              1.3 + Math.sign(beat) * 0.6,
+              2.77,
+              0.62 + Math.abs(beat) * 1.35,
+              1.54,
+              i ? 1.38 + beat : 1.75,
+              i ? 0.54 : 2.43,
+              1.52 + beat * 0.9,
+              2.2 + beat * s * 0.48,
+              0.29 + Math.abs(beat),
+            ][style] ?? 1;
+          arm.rotation.x += danceMix * (style % 2 ? beat * s : -1.07);
+          leg.rotation.x += danceMix * beat * s * 0.36;
+        }
         arm.rotation.z =
           s *
           ((0.312 + 0.084 * breathe) * (1 - danceMix) +
@@ -967,9 +1223,9 @@ let hero,
   clock = 0,
   stamp = "",
   low = false;
-export function preview(look) {
+export function preview(look, gear = {}) {
   if (hero) stage.remove(hero.root);
-  hero = cat(stage, look);
+  hero = cat(stage, look, gear);
   hero.root.scale.setScalar(1.92);
 }
 canvas.onpointerdown = (e) => {
@@ -982,12 +1238,25 @@ canvas.onpointermove = (e) => {
 canvas.onlostpointercapture = () => (drag = false);
 export function quality(reduced) {
   low = reduced;
-  renderer.shadowMap.enabled = !low;
+  renderer.shadowMap.enabled = localStorage.shadows
+    ? localStorage.shadows === "on"
+    : !low;
+  const resolution = [512, 768, 1024, 2048][Number(localStorage.graphics ?? 2)];
+  if (key.shadow.mapSize.x !== resolution) {
+    key.shadow.map?.dispose();
+    key.shadow.map = null;
+    key.shadow.mapSize.set(resolution, resolution);
+  }
   renderer.shadowMap.type = T.PCFSoftShadowMap;
   resize();
 }
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, low ? 0.83 : 1.45));
+  renderer.setPixelRatio(
+    Math.min(
+      devicePixelRatio,
+      [0.78, 1, 1.4, 2][Number(localStorage.graphics ?? 2)] || 1,
+    ) * Number(localStorage.scale || 1),
+  );
   renderer.setSize(innerWidth, innerHeight, false);
 }
 window.addEventListener("resize", resize);
@@ -1029,10 +1298,362 @@ let platform,
   signals = [],
   cast = new Map(),
   me = "",
-  dancing = 0;
-export function groove() {
+  dancing = 0,
+  previewRun = 0,
+  previewAction;
+export function groove(slot = 20, variant) {
+  previewRun = slot === 16 || slot === 17 ? performance.now() + 2400 : 0;
+  previewAction = slot === 19 ? 5 + variant : undefined;
   dancing = performance.now() + 2400;
 }
+function sign(p, text, x, y, z, w, h, bg, fg = "#fff") {
+  const id = "sign" + text + bg + fg;
+  if (!materials.has(id)) {
+    const c = document.createElement("canvas");
+    c.width = 512;
+    c.height = 144;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.fillStyle = fg;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "900 88px Arial";
+    ctx.fillText(text, 256, 75, 488);
+    const texture = new T.CanvasTexture(c);
+    texture.colorSpace = T.SRGBColorSpace;
+    materials.set(id, new T.MeshBasicMaterial({ map: texture }));
+  }
+  return box(p, materials.get(id), x, y, z, w, h, 0.063);
+}
+function mapArt(id) {
+  const key = "map" + id;
+  if (!materials.has(key)) {
+    const tex = new T.TextureLoader().load("/map" + id + ".jpg");
+    tex.colorSpace = T.SRGBColorSpace;
+    materials.set(key, new T.MeshBasicMaterial({ map: tex }));
+  }
+  return materials.get(key);
+}
+function lounge(p, map) {
+  themeBackground.setHex(0x301455);
+  box(p, 0x463689, 0, -0.32, 0, 20, 0.61, 15, 0.29);
+  for (let i = -9; i <= 9; i++)
+    box(p, flat(0x694a9c), i, 0, 0, 0.017, 0.007, 14.4);
+  for (let i = -7; i <= 7; i++)
+    box(p, flat(0x694a9c), 0, 0, i, 19.5, 0.008, 0.017);
+  for (const s of [-1, 1]) {
+    box(p, ink, s * 9.81, 0.32, 0, 0.39, 0.62, 14.7, 0.1);
+    box(p, flat(aqua), s * 9.81, 0.65, 0, 0.12, 0.07, 14.66);
+    speaker(p, s * 3.93, -6.45);
+    palm(p, s * 9.92, 0, -7, 0.82);
+  }
+  box(p, ink, 0, 2.1, -7.3, 6.52, 3.8, 0.46, 0.17);
+  box(p, mapArt(map), 0, 2.09, -7.04, 6.05, 3.38, 0.05);
+  sign(p, maps[map], 0, 3.76, -6.97, 4.14, 0.67, "#291758", "#ffdd55");
+  box(p, 0x23154d, 0, 0.49, -5.7, 2.35, 0.96, 0.93, 0.14);
+  box(p, ink, 0, 1.33, -5.8, 1.95, 1.07, 0.2, 0.08);
+  sign(p, "PLAY ▶", 0, 1.38, -5.66, 1.8, 0.81, "#7c3df1");
+  box(p, flat(aqua), 0, 1.024, -5.37, 1.73, 0.062, 0.27);
+  const mirror = group(p, -7, 0, -5.6);
+  box(mirror, gold, 0, 1.49, 0, 2.12, 3, 0.33, 0.15);
+  box(mirror, 0xb7e6ff, 0, 1.49, 0.18, 1.94, 2.81, 0.1, 0.047);
+  for (const s of [-1, 1])
+    for (let i = 0; i < 5; i++)
+      oval(mirror, flat(white), s * 1, 0.4 + i * 0.55, 0.21, 0.091);
+  sign(mirror, "STYLE", 0, 2.99, 0.23, 1.86, 0.47, "#d53979");
+  for (let j = 0; j < 2; j++) {
+    const cabinet = group(p, 5 + j * 2, 0, -5.32);
+    box(cabinet, j ? pink : 0x8345ff, 0, 1, 0, 1.51, 2, 1.04, 0.138);
+    box(cabinet, ink, 0, 1.39, 0.53, 1.26, 0.94, 0.13, 0.06);
+    sign(
+      cabinet,
+      j ? "★ HIT" : "GO!",
+      0,
+      1.45,
+      0.64,
+      1.15,
+      0.62,
+      "#1c1739",
+      j ? "#ffd554" : "#6dffe4",
+    );
+    box(cabinet, navy, 0, 0.91, 0.7, 1.51, 0.19, 0.56);
+    oval(cabinet, gold, 0.253, 1.07, 0.72, 0.137);
+    drum(cabinet, white, -0.34, 1.09, 0.79, 0.06, 0.33);
+    oval(cabinet, pink, -0.34, 1.24, 0.79, 0.1);
+  }
+  for (let x = -2; x <= 2; x++)
+    for (let z = -2; z <= 2; z++) {
+      const tile = box(
+        field,
+        flat([0x9555f7, 0x16bfb9, 0xfc4fa9, 0x704be5][(x + 2 * z + 8) % 4]),
+        x * 0.88,
+        0.013,
+        z * 0.88,
+        0.83,
+        0.03,
+        0.83,
+      );
+      floatProp(tile, 0.009, 3 + x * 0.5);
+    }
+  sign(p, "DANCE", 0, 0.066, 2.52, 2.52, 0.62, "#2e2059").rotation.x = -pi / 2;
+  box(p, 0xe34980, -7, 0.33, 4.7, 4, 0.65, 1.25, 0.236);
+  box(p, 0xbb286e, -7, 0.824, 4.16, 4, 1.19, 0.367, 0.16);
+  for (const [x, z, h] of steps) {
+    box(p, 0x8d52fb, x, h / 2, z, 1.45, h, 1.5, 0.113);
+    box(p, flat(gold), x, h, z, 1.38, 0.039, 1.38);
+  }
+  sparkle(p, 7.4, 1.89, 4.7, 0.435, gold);
+  batch(p);
+}
+const palettes = [
+  [0x190f36, 0x423473, 0xff38aa, 0x51e9ff],
+  [0x170e27, 0x61405d, 0xdb84ff, 0xff9e4c],
+  [0x1098cd, 0x67deda, 0xffc42c, 0xefffff],
+  [0x426fa7, 0xefaf6d, 0xff554e, 0x327068],
+  [0x18152e, 0x60669f, 0x6dffe5, 0xff82b6],
+  [0x223946, 0x89b66d, 0xdb403e, 0xffdca1],
+];
+let liftMeshes = [];
+function district(p, map, game) {
+  const [sky, floor, a, b] = palettes[map - 3];
+  themeBackground.setHex(sky);
+  if (map === 5) scenery(p, 1, game);
+  else box(p, sky, 0, -2.61, 0, 56, 0.3, 48);
+  for (let i = -3; i <= 3; i++) {
+    const x = i * 3.35,
+      z = game === 5 ? -11 : -8.48;
+    if (map === 3) {
+      const h = 3 + Math.sin(i * 2.7) * 1.51;
+      box(p, 0x312952, x, h / 2, z, 3.29, h, 2);
+      for (let j = 0; j < 4; j++)
+        for (let k = 0; k < 4; k++)
+          box(
+            p,
+            flat((j + k) % 3 ? a : b),
+            x + j * 0.7 - 1.09,
+            ((k + 0.5) * h) / 4,
+            z + 1.01,
+            0.44,
+            h * 0.12,
+            0.058,
+          );
+      sign(
+        p,
+        ["夜", "東京", "すし", "NEO", "ゲーム", "東京", "星"][i + 3],
+        x,
+        h + 0.35,
+        z,
+        2.44,
+        0.77,
+        i % 2 ? "#fa3093" : "#2055cb",
+      );
+    } else if (map === 4) {
+      box(p, 0x493655, x, 1.34, z, 3.34, 3.3, 1);
+      drum(p, ink, x, 3.73, z, 2.42, 1.9, 0.05, 4).rotation.y = pi / 4;
+      box(p, ink, x, 1.46, z + 0.55, 1.29, 2.47, 0.2, 0.08);
+      for (let n = 0; n < 2; n++)
+        box(p, flat(b), x + (n - 0.5) * 0.51, 1.9, z + 0.66, 0.4, 0.85, 0.047);
+      halo(p, x, 1.8, z + 0.87, b, 2.4);
+    } else if (map === 5) {
+      if (i % 2) palm(p, x, 0, z, 1.11);
+      else {
+        stroke(
+          p,
+          i ? a : pink,
+          [
+            [x, 3, z],
+            [x + 0.91, 2.47, z + 0.31],
+            [x - 0.76, 1.32, z + 0.83],
+            [x, 0, z + 1.41],
+          ],
+          0.49,
+        );
+        drum(p, b, x, 1.39, z, 0.128, 3);
+      }
+    } else if (map === 6) {
+      box(p, 0xffd38c, x, 1.34, z, 3.35, 2.79, 1);
+      if (Math.abs(i) < 2) {
+        box(p, b, x, 1.54, z + 0.51, 3.35, 1.85, 0.137);
+        sign(
+          p,
+          ["ABC", "2 + 2", "x = ?"][i + 1],
+          x,
+          1.59,
+          z + 0.61,
+          2.72,
+          1.16,
+          "#245d57",
+        );
+      } else
+        for (let j = -1; j <= 1; j++) {
+          box(
+            p,
+            j ? a : 0x3780bc,
+            x + j,
+            1.2,
+            z + 0.76,
+            0.96,
+            2.48,
+            0.65,
+            0.065,
+          );
+          box(p, ink, x + j + 0.26, 1.25, z + 1.125, 0.083, 0.24, 0.1);
+        }
+    } else if (map === 7) {
+      box(p, 0x2d2448, x, 1.38, z, 3.34, 3, 1);
+      box(p, 0x9092d4, x, 1.06, z + 0.52, 3, 2, 0.07);
+      sign(
+        p,
+        ["POP", "KICKS", "STAR", "MALL", "YUM", "BEAT", "LUX"][i + 3],
+        x,
+        2.67,
+        z + 0.628,
+        3,
+        0.734,
+        i % 2 ? "#6937df" : "#cc347d",
+      );
+      for (const s of [-1, 1])
+        box(
+          p,
+          flat(s < 0 ? a : b),
+          x + s * 1.526,
+          1.21,
+          z + 0.64,
+          0.087,
+          2.37,
+          0.1,
+        );
+    } else {
+      if (i === 0) {
+        for (const s of [-1, 1]) drum(p, a, s * 1.38, 1.68, z, 0.19, 3.46);
+        box(p, a, 0, 2.76, z, 4.28, 0.197, 0.26);
+        box(p, ink, 0, 3.48, z, 4.82, 0.42, 0.71, 0.13);
+      } else {
+        box(p, 0xb1774a, x, 1.1, z, 3.29, 2.21, 1);
+        for (let j = -1; j <= 1; j++)
+          box(p, b, x + j, 1.15, z + 0.522, 0.78, 1.62, 0.08);
+        drum(p, ink, x, 2.52, z, 2.49, 0.83, 0.4, 4).rotation.y = pi / 4;
+      }
+    }
+  }
+  if (game === 5) return;
+  if (map === 5) {
+    liftMeshes = floats(0).map(([x, z]) => {
+      const lift = group(field, x, 0.187, z);
+      drum(lift, 0xff6694, 0, 0, 0, 0.961, 0.272);
+      band(lift, white, 0, 0.136, 0, 0.811, 0.054).rotation.x = pi / 2;
+      return lift;
+    });
+  }
+  if (map === 4)
+    for (const s of [-1, 1]) {
+      const secret = group(p, 11.38 * s, 0, 0);
+      box(secret, 0x552f64, 0, -0.116, 0, 3.54, 0.27, 4.14, 0.12);
+      box(secret, 0x41204d, 0, 0.756, -1.96, 3.56, 1.52, 0.234);
+      box(secret, 0x311637, s * 1.71, 0.78, 0, 0.2, 1.6, 4);
+      for (let j = -1; j <= 1; j++) {
+        drum(secret, gold, j, 0.5, -1.7, 0.094, 0.95);
+        oval(secret, flat(0xffaf52), j, 1.09, -1.7, 0.094, 0.155, 0.095);
+      }
+      sign(
+        secret,
+        s === 1 ? "◀ EXIT" : "EXIT ▶",
+        -s * 1.07,
+        0.079,
+        0,
+        1.21,
+        0.57,
+        "#682c8a",
+      ).rotation.x = -pi / 2;
+    }
+  for (const s of [-1, 1]) {
+    box(p, flat(a), s * 9.37, 0.12, 0, 0.126, 0.22, 13.87);
+    for (let i = -2; i <= 2; i++) {
+      const x = 10.16 * s,
+        z = i * 3;
+      if (map === 4 && i === 0) continue;
+      if (map === 8) {
+        for (let j = 0; j < 3; j++)
+          drum(
+            p,
+            0x3f9252,
+            x + 0.17 * j,
+            1,
+            z + j * 0.32,
+            0.103,
+            2.37 + j * 0.57,
+          );
+      } else if (map === 5)
+        band(p, flat(b), x, 0.041, z, 0.6, 0.155).rotation.x = pi / 2;
+      else {
+        box(p, ink, x, 0.74, z, 1.13, 1.55, 2.76, 0.11);
+        box(p, flat(b), x, 1.54, z, 0.74, 0.104, 2.29);
+      }
+    }
+  }
+  for (let i = -4; i <= 4; i++)
+    for (let j = -3; j <= 3; j++) {
+      box(
+        p,
+        (i + j) % 2 ? floor : new T.Color(floor).multiplyScalar(0.86).getHex(),
+        i * 2.062,
+        0.018,
+        j * 1.955,
+        2.032,
+        0.04,
+        1.925,
+      );
+    }
+  if (map === 4)
+    for (const s of [-1, 1]) {
+      box(p, 0x36213d, s * 7.9, 0.048, 0, 2.8, 0.02, 3.38);
+      sign(p, "?", s * 5, 0.078, s * 0.4, 1.5, 1.1, "#481861").rotation.x =
+        -pi / 2;
+    }
+}
+function cityProp(item, map, r) {
+  const [, floor, a, b] = palettes[map - 3];
+  if (map === 3) {
+    box(item, 0x342850, 0, 0.59, 0, 1.39, 1.25, 1.31, 0.153);
+    sign(item, "夜", 0, 0.655, 0.706, 1.14, 0.88, "#f52691");
+    box(item, flat(b), 0, 1.23, 0, 1.39, 0.09, 1.34);
+  } else if (map === 4) {
+    drum(item, 0x583f59, 0, 0.5, 0, r, 0.96, 0.8, 8);
+    oval(item, white, 0, 1.26, 0, 0.583, 0.55, 0.55);
+    for (const s of [-1, 1])
+      oval(item, ink, s * 0.22, 1.29, 0.49, 0.068, 0.134, 0.042);
+  } else if (map === 5) {
+    for (let j = 0; j < 3; j++)
+      band(
+        item,
+        j % 2 ? a : pink,
+        0,
+        0.21 + j * 0.39,
+        0,
+        0.655,
+        0.211,
+      ).rotation.x = pi / 2;
+  } else if (map === 6) {
+    for (const s of [-1, 1])
+      for (const k of [-1, 1])
+        drum(item, ink, 0.56 * s, 0.5, k * 0.51, 0.068, 1);
+    box(item, 0x924e37, 0, 1.04, 0, 1.55, 0.18, 1.36, 0.084);
+    box(item, a, 0.15, 1.21, 0, 0.76, 0.14, 0.56, 0.056).rotation.y = 0.35;
+    oval(item, 0x7cc33f, -0.41, 1.34, 0.19, 0.226);
+  } else if (map === 7) {
+    box(item, ink, 0, 0.56, 0, 1.34, 1.12, 1.36, 0.16);
+    for (const s of [-1, 1]) {
+      box(item, s > 0 ? a : b, 0.28 * s, 1.34, 0, 0.53, 0.66, 0.68, 0.054);
+      band(item, white, 0.28 * s, 1.62, 0, 0.158, 0.03);
+    }
+  } else {
+    drum(item, 0x874838, 0, 0.48, 0, 0.84, 0.98, 1, 8);
+    drum(item, a, 0, 1.17, 0, 0.798, 0.56, 0.19, 8);
+    oval(item, flat(b), 0, 1.513, 0, 0.157);
+  }
+}
+
 function level(map, game) {
   field.traverse((m) => {
     if (m.isInstancedMesh) m.dispose();
@@ -1040,39 +1661,46 @@ function level(map, game) {
   field.clear();
   signals = [];
   floating = [];
-  themeBackground.setHex([0x331953, 0x189fcf, 0x141436][map]);
-  const floor = [0x574085, 0xe4ac67, 0x36466d][map];
   const decor = group(field);
-  scenery(decor, map, game);
-  for (let i = -2; i <= 2; i++) {
-    for (const s of [-1, 1]) {
-      const x = i * 5,
-        z = s * (game === 5 ? 11.8 : 9);
-      if (map === 1) {
-        if (s === 1 && i === 0) continue;
-        const islandZ = z + (s === 1 ? 2.8 : -0.2) + Math.cos(i * 23);
-        oval(decor, 0xe5b573, x, -0.41, islandZ, 2, 0.54, 1.6);
-        palm(decor, x, 0, islandZ, 0.88 + Math.sin(i * 17) * 0.21);
-      } else if (map === 0) {
-        box(decor, navy, x, 1, z, 4.96, 2.4, 0.62, 0.105);
-        box(decor, gold, x, 2.18, z, 4.99, 0.09, 0.74);
-        for (let j = -1; j <= 1; j++) {
-          box(
-            decor,
-            flat(j ? gold : pink),
-            x + j * 1.47,
-            1.16,
-            z - s * 0.34,
-            1.09,
-            1.45,
-            0.1,
-          );
-          box(decor, ink, x + j * 1.47, 1.16, z - s * 0.41, 0.05, 1.45, 0.08);
+  if (game == null) return lounge(decor, map);
+  const city = map >= 3;
+  const floor = city
+    ? palettes[map - 3][1]
+    : [0x574085, 0xe4ac67, 0x36466d][map];
+  if (city) district(decor, map, game);
+  else {
+    themeBackground.setHex([0x331953, 0x189fcf, 0x141436][map]);
+    scenery(decor, map, game);
+    for (let i = -2; i <= 2; i++) {
+      for (const s of [-1, 1]) {
+        const x = i * 5,
+          z = s * (game === 5 ? 11.8 : 9);
+        if (map === 1) {
+          if (s === 1 && i === 0) continue;
+          const islandZ = z + (s === 1 ? 2.8 : -0.2) + Math.cos(i * 23);
+          oval(decor, 0xe5b573, x, -0.41, islandZ, 2, 0.54, 1.6);
+          palm(decor, x, 0, islandZ, 0.88 + Math.sin(i * 17) * 0.21);
+        } else if (map === 0) {
+          box(decor, navy, x, 1, z, 4.96, 2.4, 0.62, 0.105);
+          box(decor, gold, x, 2.18, z, 4.99, 0.09, 0.74);
+          for (let j = -1; j <= 1; j++) {
+            box(
+              decor,
+              flat(j ? gold : pink),
+              x + j * 1.47,
+              1.16,
+              z - s * 0.34,
+              1.09,
+              1.45,
+              0.1,
+            );
+            box(decor, ink, x + j * 1.47, 1.16, z - s * 0.41, 0.05, 1.45, 0.08);
+          }
+        } else {
+          drum(decor, ink, x, 1, z, 1, 2.8, 0.66, 8);
+          band(decor, flat(aqua), x, 2, z, 0.79, 0.087).rotation.x = pi / 2;
+          oval(decor, flat(0x9feaff), x, 2.48, z, 0.51);
         }
-      } else {
-        drum(decor, ink, x, 1, z, 1, 2.8, 0.66, 8);
-        band(decor, flat(aqua), x, 2, z, 0.79, 0.087).rotation.x = pi / 2;
-        oval(decor, flat(0x9feaff), x, 2.48, z, 0.51);
       }
     }
   }
@@ -1130,177 +1758,188 @@ function level(map, game) {
     drum(platform, gold, 0, 0.81, 0, 0.09, 0.08);
   } else {
     box(decor, floor, 0, -0.31, 0, 19, 0.62, 14, 0.264);
-    if (map === 0) {
-      box(decor, 0x382157, 0, -0.624, 0, 24, 0.97, 18);
-      for (const side of [-1, 1]) {
-        box(decor, gold, side * 9.61, -0.098, 0, 0.097, 0.14, 17);
-        for (let i = -4; i <= 4; i++) {
-          box(
-            decor,
-            navy,
-            side * 11.52,
-            0.484,
-            i * 1.94,
-            0.83,
-            1.44,
-            1.72,
-            0.18,
-          );
-          box(
-            decor,
-            flat(0xff9f65),
-            side * 11.52,
-            1.229,
-            i * 1.94,
-            0.54,
-            0.097,
-            1.3,
-          );
-        }
-      }
-      // Inlaid dance floor with a red carpet and brass borders.
-      for (let i = -6; i <= 6; i++)
-        for (let j = -4; j <= 4; j++) {
-          box(
-            decor,
-            Math.abs(i) <= 1 ? 0xc02e66 : (i + j) % 2 ? 0x745ba7 : 0x6a519c,
-            i * 1.42,
-            0.006,
-            j * 1.49,
-            1.399,
-            0.025,
-            1.47,
-          );
-        }
-      for (const s of [-1, 1]) {
-        for (const d of [1.92, 2.08])
-          box(decor, gold, d * s, 0.026, 0, 0.047, 0.014, 13.4);
-        for (let j = -2; j <= 2; j++) {
-          const gem = box(
-            decor,
-            0xe44f7e,
-            0,
-            0.023,
-            j * 2.7,
-            1.44,
-            0.016,
-            1.44,
-          );
-          gem.rotation.y = pi / 4;
-        }
-        for (const j of [-1, 1]) {
-          const couch = group(decor, s * 8.98, 0, j * 4.85);
-          box(couch, 0xae2259, 0, 0.392, 0, 1.15, 0.78, 2.6, 0.24);
-          box(couch, 0xe8427b, s * 0.397, 0.89, 0, 0.45, 0.93, 2.54, 0.18);
-          for (const k of [-1, 1])
+    if (!city) {
+      if (map === 0) {
+        box(decor, 0x382157, 0, -0.624, 0, 24, 0.97, 18);
+        for (const side of [-1, 1]) {
+          box(decor, gold, side * 9.61, -0.098, 0, 0.097, 0.14, 17);
+          for (let i = -4; i <= 4; i++) {
             box(
-              couch,
-              0xff6497,
-              -s * 0.14,
-              0.786,
-              k * 0.58,
-              0.712,
-              0.294,
-              1.12,
-              0.125,
+              decor,
+              navy,
+              side * 11.52,
+              0.484,
+              i * 1.94,
+              0.83,
+              1.44,
+              1.72,
+              0.18,
             );
-        }
-      }
-    } else if (map === 1) {
-      box(decor, 0xfddd91, 0, -0.38, 0, 19.5, 0.51, 14.48, 0.247);
-      for (let i = 0; i < 20; i++) {
-        const s = i % 2 ? 1 : -1;
-        const shell = group(
-          decor,
-          Math.cos(i * 3.22) * 8.73,
-          0.049,
-          s * (6.1 + 0.64 * Math.sin(i * 1.52)),
-        );
-        shell.rotation.x = -pi / 2;
-        shell.rotation.z = i * 2.7;
-        sparkle(
-          shell,
-          0,
-          0,
-          0,
-          0.114 + (i % 4) * 0.042,
-          i % 3 ? 0xff704f : white,
-        );
-      }
-      for (let i = 0; i < 72; i++) {
-        const x = Math.sin(i * 42) * 8.85,
-          z = Math.cos(i * 17) * 6.45;
-        oval(
-          decor,
-          i % 2 ? 0xffdc92 : 0xc78753,
-          x,
-          0.004,
-          z,
-          0.05 + (i % 3) * 0.04,
-          0.013,
-          0.067,
-        );
-      }
-      for (const s of [-1, 1])
-        for (const k of [-1, 1]) {
-          const tent = group(decor, s * 8.35, 0, k * 5.2);
-          drum(tent, white, 0, 1, 0, 0.066, 2);
-          drum(tent, s === k ? pink : aqua, 0, 2.05, 0, 1.19, 0.66, 0.05, 10);
-          for (let j = 0; j < 5; j++)
-            oval(
-              tent,
-              white,
-              Math.cos((j * 2 * pi) / 5) * 0.81,
-              1.807,
-              Math.sin((j * 2 * pi) / 5) * 0.81,
-              0.273,
-              0.114,
-              0.273,
-            );
-        }
-    } else {
-      box(decor, 0x1d254e, 0, -0.551, 0, 19.39, 0.59, 14.32, 0.25);
-      for (const s of [-1, 1]) {
-        for (let i = 0; i < 2; i++)
-          box(
-            decor,
-            flat(i ? 0x996afa : aqua),
-            0,
-            0.072,
-            s * (6.59 + i * 0.16),
-            18.86,
-            0.03,
-            0.048,
-          );
-        for (let i = -1; i <= 1; i++) {
-          const console = group(decor, 5.7 * i, 0.13, s * 7.52);
-          box(console, 0x302c56, 0, 0.35, 0, 2.77, 0.7, 0.84, 0.143);
-          box(console, 0x131833, 0, 0.74, 0, 2.41, 0.138, 0.72, 0.061);
-          for (let j = 0; j < 7; j++)
             box(
-              console,
-              flat(j % 3 ? aqua : pink),
-              j * 0.288 - 0.87,
-              0.838,
+              decor,
+              flat(0xff9f65),
+              side * 11.52,
+              1.229,
+              i * 1.94,
+              0.54,
+              0.097,
+              1.3,
+            );
+          }
+        }
+        // Inlaid dance floor with a red carpet and brass borders.
+        for (let i = -6; i <= 6; i++)
+          for (let j = -4; j <= 4; j++) {
+            box(
+              decor,
+              Math.abs(i) <= 1 ? 0xc02e66 : (i + j) % 2 ? 0x745ba7 : 0x6a519c,
+              i * 1.42,
+              0.006,
+              j * 1.49,
+              1.399,
+              0.025,
+              1.47,
+            );
+          }
+        for (const s of [-1, 1]) {
+          for (const d of [1.92, 2.08])
+            box(decor, gold, d * s, 0.026, 0, 0.047, 0.014, 13.4);
+          for (let j = -2; j <= 2; j++) {
+            const gem = box(
+              decor,
+              0xe44f7e,
               0,
-              0.187,
-              0.055,
-              0.32,
+              0.023,
+              j * 2.7,
+              1.44,
+              0.016,
+              1.44,
             );
+            gem.rotation.y = pi / 4;
+          }
+          for (const j of [-1, 1]) {
+            const couch = group(decor, s * 8.98, 0, j * 4.85);
+            box(couch, 0xae2259, 0, 0.392, 0, 1.15, 0.78, 2.6, 0.24);
+            box(couch, 0xe8427b, s * 0.397, 0.89, 0, 0.45, 0.93, 2.54, 0.18);
+            for (const k of [-1, 1])
+              box(
+                couch,
+                0xff6497,
+                -s * 0.14,
+                0.786,
+                k * 0.58,
+                0.712,
+                0.294,
+                1.12,
+                0.125,
+              );
+          }
         }
+      } else if (map === 1) {
+        box(decor, 0xfddd91, 0, -0.38, 0, 19.5, 0.51, 14.48, 0.247);
+        for (let i = 0; i < 20; i++) {
+          const s = i % 2 ? 1 : -1;
+          const shell = group(
+            decor,
+            Math.cos(i * 3.22) * 8.73,
+            0.049,
+            s * (6.1 + 0.64 * Math.sin(i * 1.52)),
+          );
+          shell.rotation.x = -pi / 2;
+          shell.rotation.z = i * 2.7;
+          sparkle(
+            shell,
+            0,
+            0,
+            0,
+            0.114 + (i % 4) * 0.042,
+            i % 3 ? 0xff704f : white,
+          );
+        }
+        for (let i = 0; i < 72; i++) {
+          const x = Math.sin(i * 42) * 8.85,
+            z = Math.cos(i * 17) * 6.45;
+          oval(
+            decor,
+            i % 2 ? 0xffdc92 : 0xc78753,
+            x,
+            0.004,
+            z,
+            0.05 + (i % 3) * 0.04,
+            0.013,
+            0.067,
+          );
+        }
+        for (const s of [-1, 1])
+          for (const k of [-1, 1]) {
+            const tent = group(decor, s * 8.35, 0, k * 5.2);
+            drum(tent, white, 0, 1, 0, 0.066, 2);
+            drum(tent, s === k ? pink : aqua, 0, 2.05, 0, 1.19, 0.66, 0.05, 10);
+            for (let j = 0; j < 5; j++)
+              oval(
+                tent,
+                white,
+                Math.cos((j * 2 * pi) / 5) * 0.81,
+                1.807,
+                Math.sin((j * 2 * pi) / 5) * 0.81,
+                0.273,
+                0.114,
+                0.273,
+              );
+          }
+      } else {
+        box(decor, 0x1d254e, 0, -0.551, 0, 19.39, 0.59, 14.32, 0.25);
+        for (const s of [-1, 1]) {
+          for (let i = 0; i < 2; i++)
+            box(
+              decor,
+              flat(i ? 0x996afa : aqua),
+              0,
+              0.072,
+              s * (6.59 + i * 0.16),
+              18.86,
+              0.03,
+              0.048,
+            );
+          for (let i = -1; i <= 1; i++) {
+            const console = group(decor, 5.7 * i, 0.13, s * 7.52);
+            box(console, 0x302c56, 0, 0.35, 0, 2.77, 0.7, 0.84, 0.143);
+            box(console, 0x131833, 0, 0.74, 0, 2.41, 0.138, 0.72, 0.061);
+            for (let j = 0; j < 7; j++)
+              box(
+                console,
+                flat(j % 3 ? aqua : pink),
+                j * 0.288 - 0.87,
+                0.838,
+                0,
+                0.187,
+                0.055,
+                0.32,
+              );
+          }
+        }
+        for (let i = -4; i <= 4; i++)
+          for (let j = -3; j <= 3; j++) {
+            const x = i * 2.06,
+              z = j * 1.956;
+            box(decor, 0x506691, x, 0.018, z, 2.016, 0.063, 1.91, 0.031);
+            box(
+              decor,
+              flat(aqua),
+              x - 0.65,
+              0.058,
+              z - 0.77,
+              0.46,
+              0.015,
+              0.047,
+            );
+          }
+        for (const s of [-1, 1])
+          for (let i = -2; i <= 2; i++) {
+            box(decor, navy, s * 9.39, 0.38, i * 2.78, 0.53, 0.76, 2.74, 0.094);
+            box(decor, flat(aqua), s * 9.39, 0.778, i * 2.78, 0.09, 0.08, 2.51);
+          }
       }
-      for (let i = -4; i <= 4; i++)
-        for (let j = -3; j <= 3; j++) {
-          const x = i * 2.06,
-            z = j * 1.956;
-          box(decor, 0x506691, x, 0.018, z, 2.016, 0.063, 1.91, 0.031);
-          box(decor, flat(aqua), x - 0.65, 0.058, z - 0.77, 0.46, 0.015, 0.047);
-        }
-      for (const s of [-1, 1])
-        for (let i = -2; i <= 2; i++) {
-          box(decor, navy, s * 9.39, 0.38, i * 2.78, 0.53, 0.76, 2.74, 0.094);
-          box(decor, flat(aqua), s * 9.39, 0.778, i * 2.78, 0.09, 0.08, 2.51);
-        }
     }
     for (const [x, z] of pads) {
       const pad = group(decor, x, 0.084, z);
@@ -1324,6 +1963,10 @@ function level(map, game) {
       const item = group(decor, x, 0, z);
       mover = item;
       shadow(item, r * 1.69).position.y = 0.071;
+      if (city) {
+        cityProp(item, map, r);
+        continue;
+      }
       drum(item, ink, 0, 0.53, 0, r, 1.06, 1, 12);
       drum(
         item,
@@ -1431,7 +2074,7 @@ function level(map, game) {
           if (j % 2 === 0)
             oval(
               hedge,
-              [pink, gold, aqua][map],
+              [pink, gold, aqua][map % 3],
               leaf.position.x,
               1.489,
               leaf.position.z,
@@ -1487,13 +2130,19 @@ export function update(r, id) {
   }
   room = r;
   me = id;
-  const key = r ? [r.map, r.game].join("/") : "";
-  if (key !== stamp) {
-    stamp = key;
+  const sceneId = r ? [r.map, r.game].join("/") : "";
+  if (sceneId !== stamp) {
+    stamp = sceneId;
     if (r) level(r.map, r.game);
   }
   for (const [key, c] of cast)
-    if (!r?.players.some((p) => p.id === key)) {
+    if (
+      !r?.players.some(
+        (p) =>
+          p.id === key &&
+          c.signature === JSON.stringify([p.look, p.name, p.gear, p.title]),
+      )
+    ) {
       actors.remove(c.root);
       c.tag.remove();
       cast.delete(key);
@@ -1507,10 +2156,14 @@ export function update(r, id) {
   }
   for (const p of r.players)
     if (!cast.has(p.id)) {
-      const c = cat(actors, p.look);
+      const c = cat(actors, p.look, p.gear);
+      c.signature = JSON.stringify([p.look, p.name, p.gear, p.title]);
       c.tag = document.createElement("span");
       c.tag.className = "tag" + (p.id === me ? " self" : "");
       c.tag.textContent = p.name;
+      c.tag.dataset.title = p.title || "";
+      if (p.gear?.[23] != null)
+        c.tag.style.border = "2px solid " + items[p.gear[23]].color;
       document.querySelector("#tags").append(c.tag);
       c.root.scale.setScalar(0.68);
       cast.set(p.id, c);
@@ -1525,6 +2178,13 @@ export function update(r, id) {
     lamp.material = pointer.material = flat(r.jam ? pink : done ? aqua : gold);
     pointer.parent.visible = r.jam || !done;
   });
+}
+export function nearestSpot() {
+  const pose = poses.find((v) => v[0] === me);
+  return (
+    pose &&
+    lobbySpots.find(([, x, z]) => Math.hypot(x - pose[1], z - pose[2]) < 1.78)
+  );
 }
 export function snapshot(m) {
   poses = m.poses;
@@ -1545,9 +2205,9 @@ function render(ms) {
     t = ms * 0.001;
   prev = ms;
   const aspect = innerWidth / innerHeight,
-    menu = !room,
+    menu = !room || !!document.querySelector("#overlay.editor:not([hidden])"),
     vertical = aspect < 1.09;
-  const show = room && !["lobby", "play"].includes(room.phase);
+  const show = !menu && room && !["lobby", "play"].includes(room.phase);
   const onStage = menu || show;
   stage.visible = backdrop.visible = onStage;
   field.visible = !onStage;
@@ -1555,10 +2215,15 @@ function render(ms) {
   if (hero) hero.root.visible = menu;
   scene.background = onStage ? null : themeBackground;
   key.color.setHex(
-    onStage ? 0xffe6c6 : [0xffcc98, 0xffefd0, 0xabc8ff][room.map],
+    onStage
+      ? 0xffe6c6
+      : [
+          0xffcc98, 0xffefd0, 0xabc8ff, 0xd4b2ff, 0xb5a6fa, 0xfff0cc, 0xffebb2,
+          0xdbbcff, 0xffdfa5,
+        ][room.map],
   );
   rim.color.setHex(
-    onStage ? 0xff8fbd : [0xff72db, 0x86fff9, 0xc17eff][room.map],
+    onStage ? 0xff8fbd : [0xff72db, 0x86fff9, 0xc17eff][room.map % 3],
   );
   let height = vertical
     ? Math.max(11, 10 / aspect)
@@ -1588,12 +2253,33 @@ function render(ms) {
         c.root.position.set(0, 0, 0);
         c.root.rotation.y = -0.29 + Math.sin(t * 1.35) * 0.138;
         c.root.scale.setScalar(vertical ? 1.39 : 1.75);
-        c.animate(t, false, celebrating, false, dt);
+        const outfit = room.players.find((p) => p.id === id).gear;
+        c.animate(
+          t,
+          false,
+          celebrating,
+          false,
+          dt,
+          0,
+          0,
+          0,
+          outfit?.[19] != null ? (outfit[19] % 10) + 5 : undefined,
+        );
       }
     }
     if (menu && hero) {
       hero.root.rotation.y = turn + Math.sin(t) * 0.083;
-      hero.animate(t, false, ms < dancing, false, dt);
+      hero.animate(
+        t,
+        ms < previewRun,
+        ms < dancing && ms >= previewRun,
+        false,
+        dt,
+        0,
+        0,
+        0,
+        previewAction,
+      );
     }
     confetti.children.forEach((m, i) => {
       m.position.y = 9 - ((t * 0.65 + i * 7.3) % 10);
@@ -1618,6 +2304,7 @@ function render(ms) {
     cx = overview ? 0 : own[1] * 0.77;
     cy = 0.6;
     cz = overview ? 0 : own[2] * 0.74;
+    if (!overview && Math.abs(own[1]) > 9.75) cx = own[1];
     if (room.phase === "lobby" && !vertical) {
       height = 16.8;
       cx = -2.3;
@@ -1629,9 +2316,13 @@ function render(ms) {
       platform.position.set(a.x, 0, a.z);
       platform.scale.set(a.radius, 1, a.radius);
       rotor.rotation.y = -a.angle;
-    } else {
+    } else if (room.game != null) {
       const [x, z] = obstacles(room.map, clock).at(-1);
       mover.position.set(x, 0, z);
+      if (room.map === 5)
+        floats(clock).forEach(([x, z], i) =>
+          liftMeshes[i].position.set(x, 0.187, z),
+        );
     }
     for (const [id, c] of cast) {
       const pose = poses.find((a) => a[0] === id);
@@ -1658,7 +2349,18 @@ function render(ms) {
         label.set(x, fell ? -16 : y, z),
         1 - Math.exp(-(fell ? 2 : 19) * dt),
       );
-      c.animate(t, run, dance, dead, dt, y, pose[6], pose[7]);
+      c.animate(
+        t,
+        run,
+        dance,
+        dead,
+        dt,
+        y,
+        pose[6],
+        pose[7],
+        pose[9],
+        pose[10],
+      );
       if (fell && pos.y < -11) c.root.visible = false;
     }
   }
@@ -1675,31 +2377,17 @@ function render(ms) {
   camera.lookAt(target);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
+  const rect = canvas.getBoundingClientRect();
   for (const c of cast.values()) {
-    c.tag.hidden = !c.root.visible;
-    if (show && c.root.visible) {
-      label.copy(c.root.position);
-      label.y = 5.96;
-      label.project(camera);
-      c.tag.style.transform =
-        "translate(-50%,-100%) translate(" +
-        ((label.x + 1) * innerWidth) / 2 +
-        "px," +
-        ((1 - label.y) * innerHeight) / 2 +
-        "px)";
-      continue;
-    }
-    if (c.root.visible) {
-      label.copy(c.root.position);
-      label.y += 2.17;
-      label.project(camera);
-      c.tag.style.transform =
-        "translate(-50%,-100%) translate(" +
-        ((label.x + 1) * innerWidth) / 2 +
-        "px," +
-        ((1 - label.y) * innerHeight) / 2 +
-        "px)";
-    }
+    c.tag.hidden = menu || !c.root.visible;
+    if (!c.root.visible) continue;
+    c.head.getWorldPosition(label);
+    label.y += c.root.scale.y * 1.35;
+    label.project(camera);
+    const x = ((label.x + 1) * rect.width) / 2 + rect.left;
+    const y = ((1 - label.y) * rect.height) / 2 + rect.top;
+    c.tag.style.transform =
+      "translate3d(" + x + "px," + y + "px,0) translate(-50%,-100%)";
   }
   renderer.render(scene, camera);
   requestAnimationFrame(render);

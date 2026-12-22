@@ -7,7 +7,14 @@ import { once } from "node:events";
 import WebSocket from "ws";
 const data = mkdtempSync(join(tmpdir(), "party-"));
 const proc = spawn(process.execPath, ["server.js"], {
-  env: { ...process.env, PORT: "34371", DATA_DIR: data },
+  env: {
+    ...process.env,
+    PARTY_SUPABASE_URL: "",
+    PARTY_SUPABASE_SECRET: "",
+    HOST: "127.0.0.1",
+    PORT: "34371",
+    DATA_DIR: data,
+  },
   stdio: ["ignore", "pipe", "inherit"],
 });
 const wait = async (f) => {
@@ -36,7 +43,7 @@ try {
   for (const s of team.slice(1)) s.do("join", { code });
   await wait(() => host.room.players.length === 3);
   for (const mode of [0, 1, 2, 3, 4, 5, 6, 8, 7]) {
-    host.do("config", { mode, map: mode % 3, duration: 30 });
+    host.do("config", { mode, map: mode % 3, duration: mode === 8 ? 15 : 30 });
     await wait(() => team.every((s) => s.room?.mode === mode));
     for (const s of team) s.do("ready");
     await wait(() => host.room.players.every((p) => p.ready));
@@ -48,12 +55,20 @@ try {
         await wait(() =>
           team.every(
             (s) =>
-              s.room.round === i && ["write", "play"].includes(s.room.phase),
+              s.room.round === i &&
+              ["write", "play", "quiz"].includes(s.room.phase),
           ),
         );
         const g = host.room.game;
         played.add(g);
-        if (g < 5) {
+        if (g === 9) {
+          const { series } = await import("./anime.js");
+          const guesses = series.filter(
+            (c) => c.clues[0][0] === host.room.hints[0],
+          );
+          if (guesses.length === 1)
+            team.forEach((s) => s.do("quiz", { text: guesses[0].names[0] }));
+        } else if (g < 5) {
           for (const s of team) s.do("answer", { text: "4" });
           await wait(() => team.every((s) => s.room.phase === "vote"));
           team.forEach((s, j) =>

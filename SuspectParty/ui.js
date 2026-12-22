@@ -6,7 +6,19 @@ import {
   defaultLook,
   padNames,
 } from "./shared.js";
-import { preview, quality, update, snapshot, groove } from "./world.js";
+import {
+  preview,
+  quality,
+  update,
+  snapshot,
+  groove,
+  nearestSpot,
+} from "./world.js";
+import { voiceChat } from "./voice.js";
+import { mount } from "./expansion.js";
+import { items, boxes } from "./party.js";
+import { language, tr } from "./locale.js";
+
 const $ = (id) => document.getElementById(id);
 const paths = {
   play: "M6 4L20 12 6 20Z",
@@ -120,17 +132,52 @@ function notice(msg) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => ($("notice").hidden = true), 3200);
 }
+const extras = mount({
+  panel,
+  close,
+  send,
+  esc,
+  btn,
+  notice,
+  profile: () => profile,
+  room: () => room,
+  screen: () => screen,
+  editor,
+  stats,
+  pickMode: (i) => {
+    mode = i;
+    create();
+  },
+  refresh: () => {
+    lastChat = "";
+    drawRoom();
+  },
+});
+const voice = voiceChat(send, notice, extras.muted);
+$("voice").onclick = voice.toggle;
+$("fold").onclick = () => $("room").classList.toggle("fold");
 function drawProfile() {
+  $("avatar").textContent = items[profile.gear[22]]?.name || "★";
+  document.querySelector(".user").style.background =
+    items[profile.gear[21]]?.color || "";
+  $("loot").textContent = "▣ " + tr("Kisten") + " · " + profile.chests.length;
+  extras.refresh();
   $("name").textContent = profile.name;
   $("avatar").style.background = colors[profile.look[0]];
   $("level").textContent = "Lvl. " + (1 + Math.floor(profile.xp / 100));
-  if (!room && screen !== "edit") preview(profile.look);
+  if (!room && !["wardrobe", "edit"].includes(screen))
+    preview(profile.look, profile.gear);
   if (screen === "friends") friends();
 }
 function connect() {
   ws = new WebSocket(location.origin.replace(/^http/, "ws"));
   ws.onopen = () => send("hello", { token: guest || storage.token, resume });
+  ws.onerror = () => {
+    $("status").classList.add("offline");
+    $("status").textContent = "Server offline · Neuer Verbindungsversuch …";
+  };
   ws.onclose = () => {
+    voice.stop();
     if (!duplicate) {
       $("status").textContent = "Verbindung wird wiederhergestellt …";
       setTimeout(connect, 1250);
@@ -138,6 +185,18 @@ function connect() {
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
+    if (m.imported != null) notice(m.imported + " Figuren importiert");
+    if (m.drop != null) extras.drop(m.drop);
+    if (m.authenticated) {
+      close();
+      notice("✓ " + tr("Konto"));
+    }
+    if (m.loggedOut) {
+      delete storage.token;
+      delete sessionStorage.guest;
+      location.reload();
+      return;
+    }
     if (m.duplicate) {
       duplicate = true;
       panel(
@@ -147,7 +206,9 @@ function connect() {
       );
       return;
     }
+    if (m.signal) voice.signal(m.signal);
     if (m.token) {
+      $("status").classList.remove("offline");
       if (guest) {
         guest = sessionStorage.guest = m.token;
       } else storage.token = m.token;
@@ -180,7 +241,13 @@ function connect() {
           .map((q) =>
             btn(
               "enter",
-              esc(q.name) + " · " + modes[q.mode][0] + " · " + q.count + "/12",
+              esc(q.name) +
+                " · " +
+                modes[q.mode][0] +
+                " · " +
+                q.count +
+                "/" +
+                q.capacity,
               "",
               q.code,
             ),
@@ -192,15 +259,24 @@ function connect() {
         close();
         history.replaceState(null, "", location.pathname);
       }
+      if (room?.phase === "lobby" && m.room.phase !== "lobby") close();
       room = m.room;
       resume = sessionStorage.room = room.code;
       drawRoom();
     }
-    if (m.poses) snapshot(m);
+    if (m.poses) {
+      snapshot(m);
+      if (room?.phase === "lobby") {
+        const spot = nearestSpot();
+        $("interact").hidden = !spot;
+        if (spot) $("interact").textContent = "E · " + spot[0];
+      } else $("interact").hidden = true;
+    }
     if (m.left) exitRoom();
   };
 }
 function exitRoom() {
+  voice.stop();
   room = null;
   resume = null;
   sessionStorage.removeItem("room");
@@ -214,14 +290,18 @@ function exitRoom() {
   close();
 }
 function close() {
-  if (screen === "edit") preview(profile.look);
+  if (["edit", "wardrobe"].includes(screen))
+    preview(profile.look, profile.gear);
+  $("panel").className = "";
   screen = "";
   $("overlay").hidden = true;
   $("overlay").className = "";
   $("panel").replaceChildren();
 }
 function panel(title, content, kind = "") {
+  $("panel").className = "";
   screen = kind;
+  release();
   $("overlay").hidden = false;
   $("overlay").className = kind === "edit" ? "editor" : "";
   $("panel").innerHTML =
@@ -233,7 +313,11 @@ function panel(title, content, kind = "") {
 function editor() {
   panel(
     "Umkleide",
-    '<input id="nick" aria-label="Spielername" maxlength="16" value="' +
+    '<button data-v="catalog">✦ Inventar · ' +
+      profile.inventory.length +
+      " / " +
+      items.length +
+      '</button><input id="nick" aria-label="Spielername" maxlength="16" value="' +
       esc(profile.name) +
       '"><div class="wrap">' +
       colors
@@ -268,6 +352,7 @@ function editor() {
       "</div>",
     "edit",
   );
+  $("nick").disabled = !!profile.login;
   for (const opt of $("look11").options)
     opt.disabled = profile.xp < [0, 0, 100, 250][opt.value];
 }
@@ -303,7 +388,7 @@ function stats() {
   const wins = Object.values(profile.stats).reduce((n, s) => n + s.wins, 0);
   panel(
     "Statistiken",
-    "<h2>" +
+    '<div class="pair"><button data-v="account">Konto</button><button data-v="titles">Titel</button></div><h2>' +
       esc(profile.name) +
       " · " +
       profile.xp +
@@ -315,7 +400,7 @@ function stats() {
       wins +
       " Siege</p>" +
       modes
-        .slice(0, 8)
+        .slice(0, 10)
         .map(([v], i) =>
           row(
             v,
@@ -368,12 +453,9 @@ function play() {
 function create() {
   panel(
     "Lobby erstellen",
-    select(
-      "mode",
-      modes.map((m) => m[0]),
-      mode,
-    ) +
-      select("access", ["Privat · mit Code", "Öffentlich · für alle"], 0) +
+    "<h2>" +
+      tr(modes[mode][0]) +
+      '</h2><label class="toggle"><span>Öffentlich</span><input id="access" type="checkbox"></label>' +
       "<small>3–12 Spieler · Weitere Regeln in der Lobby</small>" +
       btn("new", "Lobby öffnen", "primary"),
   );
@@ -388,8 +470,8 @@ function doAction(a, id) {
       return create();
     case "new":
       return send("create", {
-        mode: +$("mode").value,
-        public: $("access").value === "1",
+        mode,
+        public: $("access").checked,
       });
     case "refresh":
       return send("list");
@@ -418,7 +500,7 @@ function doAction(a, id) {
       document
         .querySelectorAll(".swatch")
         .forEach((el, i) => el.classList.toggle("active", i === +id));
-      return preview(draft);
+      return preview(draft, profile.gear);
     case "stats":
       return stats();
     case "friends":
@@ -429,32 +511,29 @@ function doAction(a, id) {
     case "vote":
       return send(a, { id });
     case "settings":
-      return panel(
+      panel(
         "Einstellungen",
-        '<label>Lautstärke<input id="volume" type="range" min="0" max="1" step=".05" value="' +
-          sound +
-          '"></label><label>Menümusik' +
-          select("tune", ["Aus", "An"], +tune) +
+        "<label>Sprache" +
+          select("language", ["Deutsch", "English", "Español"], language) +
           "</label><label>Grafik" +
-          select("quality", ["Hohe Qualität", "Sparmodus"], +low) +
-          "</label><p>WASD oder Pfeiltasten zum Laufen, Leertaste zum Springen und T zum Tanzen. Enter öffnet den Chat. Esc schließt Menüs.</p>",
+          select(
+            "graphics",
+            ["Niedrig", "Mittel", "Hoch", "Ultra"],
+            Number(storage.graphics ?? 2),
+          ) +
+          '</label><label class="toggle"><span>Schatten</span><input type="checkbox" id="shadows" ' +
+          (storage.shadows !== "off" ? "checked" : "") +
+          '></label><label>Renderauflösung<input type="range" min=".5" max="1.25" step=".05" id="scale" value="' +
+          (storage.scale || 1) +
+          '"></label><label>Sound<input id="volume" type="range" min="0" max="1" step=".05" value="' +
+          sound +
+          '"></label><label>Musik' +
+          select("tune", ["Aus", "An"], +tune) +
+          "</label><small>WASD · Leertaste · E · G Emotes · T Tanz · Enter Chat</small>",
       );
+      return;
     case "modes":
-      return panel(
-        "Spielmodi",
-        '<div class="grid">' +
-          modes
-            .map(([title, text, symbol], i) =>
-              btn(
-                "pick",
-                "<b>" + symbol + "</b>" + title + "<small>" + text + "</small>",
-                "tile" + (i === mode ? " selected" : ""),
-                i,
-              ),
-            )
-            .join("") +
-          "</div>",
-      );
+      return extras.dispatch("showModes");
     case "pick":
       mode = +id;
       return create();
@@ -492,9 +571,22 @@ document.addEventListener("click", (e) => {
 const durations = [30, 45, 60, 90];
 document.addEventListener("change", (e) => {
   const { id, value } = e.target;
+  if (id === "language") {
+    storage.language = value;
+    location.reload();
+    return;
+  }
+  if (["scale", "graphics", "shadows"].includes(id)) {
+    storage[id] = id === "shadows" ? (e.target.checked ? "on" : "off") : value;
+    if (id === "graphics") {
+      storage.shadows = value === "0" ? "off" : "on";
+      $("shadows").checked = value !== "0";
+    }
+    quality(storage.graphics === "0");
+  }
   if (id.startsWith("look")) {
     draft[+id.slice(4)] = +value;
-    preview(draft);
+    preview(draft, profile.gear);
     if (id === "look12") groove();
   }
   if (id === "quality") {
@@ -511,12 +603,6 @@ document.addEventListener("change", (e) => {
     tune = value === "1";
     storage.tune = tune ? "yes" : "no";
   }
-  if (["rule", "map", "duration"].includes(id))
-    send("config", {
-      mode: +$("rule").value,
-      map: +$("map").value,
-      duration: durations[$("duration").value],
-    });
 });
 document.addEventListener("submit", (e) => {
   e.preventDefault();
@@ -534,6 +620,7 @@ document.addEventListener("submit", (e) => {
       send("chat", { text });
       input.blur();
       break;
+    case "quiz":
     case "answer":
     case "guess":
       send(e.target.id, { text });
@@ -542,52 +629,57 @@ document.addEventListener("submit", (e) => {
   input.value = "";
 });
 function lobby(r, p) {
-  const host = r.host === p.id;
-  const group = r.players.filter((q) => !q.watch);
+  const host = r.host === p.id,
+    team = r.players.filter((q) => !q.watch),
+    rules = r.rules;
+  const roster = r.players
+    .map(
+      (q) =>
+        '<span class="' +
+        (q.ready ? "ok" : "") +
+        '">' +
+        (!q.online ? "○ " : q.watch ? "◉ " : q.ready ? "✓ " : "· ") +
+        (q.id === r.host ? "★ " : "") +
+        esc(q.name) +
+        (q.ballot ? " ⚑" : "") +
+        "</span>",
+    )
+    .join("");
   return (
     '<div class="panel lobby list">' +
     row('<h2 class="code">' + r.code + "</h2>", btn("copy", "Link kopieren")) +
-    row(
-      (r.public ? "Öffentlich" : "Privat") + " · " + group.length + "/12",
-      btn("friends", "Freunde"),
-    ) +
-    (host
-      ? select(
-          "rule",
-          modes.map((m) => m[0]),
-          r.mode,
-        ) +
-        '<div class="pair">' +
-        select("map", maps, r.map) +
-        select(
-          "duration",
-          durations.map((v) => v + " Sek."),
-          durations.indexOf(r.duration),
-        ) +
-        "</div>"
-      : "<h3>" +
-        modes[r.mode][0] +
-        " · " +
-        maps[r.map] +
-        " · " +
-        r.duration +
-        " s</h3>") +
+    '<div class="next"><img src="/map' +
+    r.map +
+    '.jpg"><div><strong>' +
+    tr(modes[r.mode][0]) +
+    "</strong><br>" +
+    maps[r.map] +
+    "</div></div>" +
+    '<div class="pair"><button data-v="computer">⚙ ' +
+    tr("Terminal") +
+    '</button><button data-v="social">☻ ' +
+    tr("Spieler") +
+    "</button></div>" +
+    '<div class="pair">' +
+    btn("friends", "Freunde") +
+    '<button data-v="wheel">G · Emotes</button></div>' +
     "<small>" +
-    modes[r.mode][1] +
-    '</small><div class="roster">' +
-    r.players
-      .map(
-        (q) =>
-          '<span class="' +
-          (q.ready ? "ok" : "") +
-          '">' +
-          (!q.online ? "○ " : q.watch ? "◉ " : q.ready ? "✓ " : "· ") +
-          (q.id === r.host ? "★ " : "") +
-          esc(q.name) +
-          "</span>",
-      )
-      .join("") +
-    '</div><div class="pair">' +
+    team.length +
+    "/" +
+    rules.capacity +
+    " · " +
+    rules.duration +
+    " s · " +
+    rules.speed +
+    "% · " +
+    (rules.spies || tr("Geheim")) +
+    " Imp. · " +
+    ["DE", "EN", "ES"][rules.language] +
+    "</small>" +
+    '<div class="roster">' +
+    roster +
+    "</div>" +
+    '<div class="pair">' +
     btn("watch", p.watch ? "Mitspielen" : "Zuschauen") +
     (p.watch
       ? ""
@@ -600,8 +692,8 @@ function lobby(r, p) {
     (host
       ? btn(
           "start",
-          group.length < 3 ? "Ab 3 Spielern starten" : "Spiel starten",
-          group.length >= 3 && group.every((q) => q.ready) ? "primary" : "",
+          team.length < 3 ? "Ab 3 Spielern starten" : "Spiel starten",
+          team.length >= 3 && team.every((q) => q.ready) ? "primary" : "",
         )
       : "") +
     "</div>"
@@ -618,11 +710,24 @@ function roundPanel(r, p) {
   const waiting = "<p>Warte auf die anderen …</p>";
   const readOnly = p.watch || p.dead;
   switch (r.phase) {
+    case "quiz":
+      content =
+        r.hints
+          .map(
+            (text, i) => "<h3>" + (3 - i) + " ★" + " · " + esc(text) + "</h3>",
+          )
+          .join("") +
+        (r.solved
+          ? "<h2>✓ " + r.points + " ★</h2>"
+          : p.watch
+            ? ""
+            : '<form id="quiz"><input maxlength="110" autocomplete="off" required><button>Raten</button></form>');
+      break;
     case "write":
       content =
         "<small>" +
         modes[r.game][1] +
-        "</small><h2>" +
+        "</small><h2 data-user>" +
         esc(r.prompt) +
         "</h2>" +
         (readOnly
@@ -632,7 +737,9 @@ function roundPanel(r, p) {
             : '<form id="answer"><input required maxlength="70" ' +
               (r.game === 2 ? 'type="number" min="0" max="10"' : "") +
               ' placeholder="' +
-              ([0, 3].includes(r.game) ? "Dein Hinweis" : "Deine Antwort") +
+              ([0, 3].includes(r.game)
+                ? ["Dein Hinweis", "Your clue", "Tu pista"][language]
+                : ["Deine Antwort", "Your answer", "Tu respuesta"][language]) +
               '"><button class="primary">Senden</button></form>');
       break;
     case "vote":
@@ -649,7 +756,12 @@ function roundPanel(r, p) {
         r.players
           .filter((q) => !q.watch && !q.dead)
           .map((q) => {
-            const text = "<strong>" + esc(q.name) + "</strong>" + esc(q.answer);
+            const text =
+              "<span data-user><strong>" +
+              esc(q.name) +
+              "</strong>" +
+              esc(q.answer) +
+              "</span>";
             return q.id === p.id || readOnly || r.submitted
               ? '<div class="tile">' + text + "</div>"
               : btn("vote", text, "tile", q.id);
@@ -675,6 +787,18 @@ function roundPanel(r, p) {
               : "Verloren") +
         "</h1><p>" +
         esc(r.summary) +
+        (r.reward != null ? " · ▣ " + boxes[r.reward] : "") +
+        (r.mode === 10 && r.rules.teams
+          ? "<br>Team 1 · " +
+            r.players
+              .filter((q) => q.team === 1)
+              .reduce((s, q) => s + q.score, 0) +
+            " ★ / Team 2 · " +
+            r.players
+              .filter((q) => q.team === 2)
+              .reduce((s, q) => s + q.score, 0) +
+            " ★"
+          : "") +
         "</p>" +
         (r.phase === "podium"
           ? ""
@@ -689,9 +813,11 @@ function roundPanel(r, p) {
           .sort((a, b) => b.score - a.score)
           .map((q) =>
             row(
-              esc(q.name),
-              r.phase === "podium" || r.mode === 8
-                ? q.score + " Pkt."
+              (q.team ? "T" + q.team + " · " : "") + esc(q.name),
+              r.phase === "podium" || [8, 9, 10].includes(r.mode)
+                ? q.score +
+                    " ★" +
+                    (r.phase === "podium" ? " · " + q.roundWins + " 🏆" : "")
                 : r.game === 5 || r.game === 6
                   ? r.winners.includes(q.id)
                     ? "★"
@@ -703,7 +829,15 @@ function roundPanel(r, p) {
   }
   return (
     '<div class="panel center list">' +
-    row("<h2>" + title + "</h2>", '<b id="timer" class="accent"></b>') +
+    row(
+      "<h2>" +
+        ([8, 10].includes(r.mode)
+          ? r.round + "/" + r.rules.rounds + " · "
+          : "") +
+        tr(title) +
+        "</h2>",
+      '<b id="timer" class="accent"></b>',
+    ) +
     content +
     "</div>"
   );
@@ -713,6 +847,21 @@ function drawRoom() {
   const r = room,
     p = r.players.find((q) => q.id === profile.id);
   update(r, profile.id);
+  voice.sync(r, p.id);
+  $("voice").textContent = p.voice ? "Mic · On" : "Mic · Off";
+  $("fold").hidden = r.phase !== "lobby";
+  if (r.phase !== "lobby") $("room").classList.remove("fold");
+  for (const button of $("touch").querySelectorAll("[data-cmd]")) {
+    const cmd = button.dataset.cmd;
+    button.hidden = !(
+      cmd === "jump" ||
+      cmd === "use" ||
+      (cmd === "portal" && [6, 7].includes(r.game)) ||
+      (r.game === 7 &&
+        (["cam", "meeting"].includes(cmd) ||
+          (r.spies == null && /^(Verräter|Traitor|Traidor)/.test(r.prompt))))
+    );
+  }
   $("room").hidden = false;
   $("menu").hidden = true;
   const play = r.phase === "play",
@@ -763,8 +912,9 @@ function drawRoom() {
         }
       }
     }
-    const extra =
-      r.game === 5
+    const extra = idle
+      ? "E Interaktion · G Emotes"
+      : r.game === 5
         ? "E Schubsen"
         : r.game === 6
           ? "E Fangen · R Tunnel"
@@ -779,11 +929,15 @@ function drawRoom() {
         : "WASD Laufen · Leertaste Springen · " + extra;
   }
   if ($("timer")) $("timer").textContent = r.seconds + " s";
-  $("chat").hidden = ["write", "guess"].includes(r.phase);
+  $("chat").hidden = ["write", "guess", "quiz"].includes(r.phase);
+  $("interact").hidden = !idle || !nearestSpot();
+  $("touch").hidden = !idle && !play;
+
   const messages = JSON.stringify(r.chat);
   if (messages !== lastChat) {
     lastChat = messages;
     $("messages").innerHTML = r.chat
+      .filter((line) => !extras.muted.has(line[2]))
       .map(
         ([name, text]) =>
           '<div><b class="accent">' +
@@ -830,6 +984,9 @@ document.addEventListener("keydown", (e) => {
     $("chatText").focus();
     return;
   }
+  if (e.code === "KeyG" && ["lobby", "play"].includes(room.phase))
+    return extras.dispatch("wheel");
+  if (e.code === "KeyE" && room.phase === "lobby") return interact();
   const cmd = {
     Space: "jump",
     KeyT: "dance",
@@ -852,6 +1009,31 @@ document.addEventListener("keydown", (e) => {
 document.addEventListener("keyup", (e) => {
   if (keys.delete(e.code)) move();
 });
+function interact() {
+  const spot = nearestSpot();
+  if (!spot) return;
+  const action = spot[3];
+  if (action === "edit") return doAction("edit");
+  if (["dance", "sit", "jump"].includes(action)) return send(action);
+  extras.dispatch(action === "terminal" ? "computer" : action);
+}
+$("interact").onclick = interact;
+for (const button of $("touch").querySelectorAll("button")) {
+  button.onpointerdown = (e) => {
+    e.preventDefault();
+    button.setPointerCapture(e.pointerId);
+    const key = button.dataset.key;
+    if (key) {
+      keys.add(key);
+      move();
+    } else if (button.dataset.cmd === "use" && room.phase === "lobby")
+      interact();
+    else send(button.dataset.cmd);
+  };
+  button.onlostpointercapture = () => {
+    if (keys.delete(button.dataset.key)) move();
+  };
+}
 quality(low);
 preview(defaultLook);
 connect();

@@ -6,11 +6,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 import WebSocket from "ws";
-import { facts, lies } from "./content.js";
+import { statements } from "./deck.js";
+const facts = statements.map((c) => c.data[0][0]),
+  lies = statements.map((c) => c.data[1][0]);
 
 const data = mkdtempSync(join(tmpdir(), "party-rounds-"));
 const proc = spawn(process.execPath, ["server.js"], {
-  env: { ...process.env, PORT: "34375", DATA_DIR: data },
+  env: {
+    ...process.env,
+    PARTY_SUPABASE_URL: "",
+    PARTY_SUPABASE_SECRET: "",
+    HOST: "127.0.0.1",
+    PORT: "34375",
+    DATA_DIR: data,
+  },
   stdio: ["ignore", "pipe", "inherit"],
 });
 async function wait(check) {
@@ -37,9 +46,13 @@ async function create(mode, size = 3, map = 0) {
   const [host, ...others] = team;
   host.send("create", { mode });
   await wait(() => host.room);
-  others.forEach((p) => p.send("join", { code: host.room.code }));
+  // Spawn positions follow join order, independent of OS socket scheduling.
+  for (const [i, p] of others.entries()) {
+    p.send("join", { code: host.room.code });
+    await wait(() => host.room.players.length === i + 2);
+  }
   await wait(() => host.room.players.length === size);
-  host.send("config", { mode, map, duration: 30 });
+  host.send("config", { mode, map, duration: 30, spies: mode === 3 ? 2 : 1 });
   await wait(() => team.every((p) => p.room?.duration === 30));
   team.forEach((p) => p.send("ready"));
   await wait(() => host.room.players.every((p) => p.ready));
@@ -136,6 +149,28 @@ async function walk(p, x, z, tolerance = 0.44) {
   }
   throw Error("Route " + position(p) + " -> " + [x, z]);
 }
+async function specialPad(map) {
+  const team = await create(7, 3, map);
+  const p = team[1];
+  await wait(() => p.poses && p.t > 0 && p.t < 1);
+  await walk(p, 3.55, 0.4, 0.36);
+  p.send("move", { x: 1, z: 0 });
+  const trigger = () => {
+    const [, x, z, y] = position(p);
+    if ([0, 6, 8].includes(map)) return y > 0.55;
+    if ([1, 5, 7].includes(map)) return z < -0.65;
+    if ([2, 3].includes(map)) return x < 3.1;
+    return x > 10;
+  };
+  await wait(trigger);
+  p.send("move", { x: 0, z: 0 });
+  if (map === 4) {
+    p.send("move", { x: -1, z: 0 });
+    await wait(() => position(p)[1] < -5);
+    p.send("move", { x: 0, z: 0 });
+  }
+  console.log("OK special pad", map);
+}
 async function tasks() {
   const team = await create(7, 3, 2);
   const spy = team.find((p) => p.room.prompt.startsWith("Verräter"));
@@ -213,10 +248,13 @@ async function arenaRound() {
         position(first)[2] - position(second)[2],
       ) < 2,
   );
+  first.send("move", { x: 0, z: 0 });
+  second.send("move", { x: 0, z: 0 });
   first.send("use");
   await wait(() => first.room.cool > 0);
   await wait(() => position(second)[6] > 0 && position(first)[7] > 0);
   first.send("move", { x: 1, z: 0 });
+  second.send("move", { x: -1, z: 1 });
   third.send("move", { x: -1, z: 0 });
   await wait(() => first.room.phase === "result");
   assert(first.room.winners.length <= 1);
@@ -228,11 +266,17 @@ try {
     ...[0, 1, 2, 3, 4].flatMap((mode) =>
       ["caught", "tie"].map((s) => conversation(mode, s)),
     ),
+
     hunt(),
     tasks(),
     arenaRound(),
     concealment(),
   ]);
+  runs.push(
+    ...(await Promise.allSettled(
+      Array.from({ length: 9 }, (_, i) => specialPad(i)),
+    )),
+  );
   const failures = runs.filter((result) => result.status === "rejected");
   if (failures.length)
     throw new AggregateError(

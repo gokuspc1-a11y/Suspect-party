@@ -3,9 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Suspect Party</title>
-    <link rel="stylesheet" href="/style.css" />
+    <title>Suspect Party 2.0</title>
     <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="stylesheet" href="/update.css" />
     <script type="importmap">
       { "imports": { "three": "/three.module.min.js" } }
     </script>
@@ -21,6 +22,8 @@
           ><small id="level"></small>
         </button>
         <nav>
+          <button data-v="crates" id="loot">▣ Kisten</button>
+          <button class="login" data-v="account">Konto</button>
           <button
             data-a="friends"
             title="Freunde"
@@ -69,7 +72,22 @@
     </main>
     <section id="room" hidden>
       <div id="hud"></div>
+      <button id="voice" title="Sprachchat">Mic · Off</button>
+      <button id="fold">☰</button>
       <div id="actions"></div>
+      <button id="interact" hidden></button>
+      <div id="touch" hidden>
+        <div class="dpad">
+          <button data-key="KeyW">▲</button><button data-key="KeyA">◀</button
+          ><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button>
+        </div>
+        <div class="gamepad">
+          <button data-cmd="jump">↑</button><button data-cmd="use">E</button
+          ><button data-cmd="portal">R</button
+          ><button data-cmd="meeting">M</button><button data-cmd="cam">C</button
+          ><button data-cmd="kill">F</button><button data-cmd="jam">Q</button>
+        </div>
+      </div>
       <aside id="chat">
         <div id="messages"></div>
         <form id="chatForm">
@@ -92,6 +110,23 @@
     <div id="overlay" hidden><section id="panel"></section></div>
     <div id="notice" hidden></div>
     <div id="status">Verbinde …</div>
-    <script type="module" src="/ui.js"></script>
+    <script type="module">
+      const status = document.getElementById("status");
+      if (
+        !document
+          .querySelector("canvas")
+          .getContext("webgl2", { alpha: true, antialias: true })
+      ) {
+        status.textContent =
+          "WebGL 2 fehlt. Aktiviere die Grafikbeschleunigung und aktualisiere deinen Browser.";
+        status.classList.add("offline");
+      } else
+        import("./ui.js").catch((e) => {
+          status.textContent =
+            "Spiel konnte nicht geladen werden. Server prüfen und neu laden.";
+          status.classList.add("offline");
+          console.error(e);
+        });
+    </script>
   </body>
 </html>

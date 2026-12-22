@@ -40,8 +40,24 @@ export const modes = [
     "Drei zufällige Spiele. Jeder Sieg zählt einen Punkt.",
     "★",
   ],
+  [
+    "Anime-Quiz",
+    "Errate den Titel in drei Hinweisen. Schnelle Treffer zählen mehr.",
+    "✧",
+  ],
+  ["Turnier", "Stell deine eigene Serie zusammen. Solo oder in Teams.", "♛"],
 ];
-export const maps = ["Hotel Disco", "Korallenbucht", "Mondlabor"];
+export const maps = [
+  "Hotel Disco",
+  "Korallenbucht",
+  "Mondlabor",
+  "Neo Tokyo",
+  "Geistervilla",
+  "Aquapark",
+  "Chaosschule",
+  "Midnight Mall",
+  "Ninjadorf",
+];
 export const colors = [
   "#ff903b",
   "#44dbcb",
@@ -81,7 +97,17 @@ export const pads = [
   [-5, -0.4],
   [5, 0.4],
 ];
-export const padNames = ["Sprungfeder", "Strömung", "Beschleuniger"];
+export const padNames = [
+  "Sprungfeder",
+  "Strömung",
+  "Beschleuniger",
+  "Magnetspur",
+  "Geheimgang",
+  "Rutsche",
+  "Trampolin",
+  "Rollband",
+  "Windsprung",
+];
 export const bushes = [
   [-3, -5],
   [3, -5],
@@ -123,10 +149,67 @@ export function obstacles(map, t) {
       : map === 1
         ? [0, slide * 3.65, 0.96]
         : [slide * 2.15, Math.cos(0.85 * t) * 2.15, 0.84];
+  if (map === -1) return [];
+  const layouts = [
+    [
+      [-5, -3],
+      [5, 3],
+      [-1, 3],
+      [1, -3],
+      [6, -3],
+      [-6, 3],
+    ],
+    [
+      [-3, -3],
+      [3, 3],
+      [-3, 3],
+      [3, -3],
+      [-7, -2],
+      [7, 2],
+    ],
+    [
+      [-5, 3],
+      [5, -3],
+      [-2, -3],
+      [2, 3],
+    ],
+    [
+      [-4, -3],
+      [4, -3],
+      [0, -3],
+      [-4, 3],
+      [4, 3],
+      [0, 3],
+    ],
+    [
+      [-6, -3],
+      [-2, -3],
+      [2, 3],
+      [6, 3],
+      [-3, 3],
+      [3, -3],
+    ],
+    [
+      [-6, 3],
+      [6, -3],
+      [3, 3],
+      [-3, -3],
+      [-7, -3],
+      [7, 3],
+    ],
+  ];
+  if (map > 2)
+    return [
+      ...layouts[map - 3].map(([x, z]) => [x, z, 0.88]),
+      [slide * 0.85, Math.sin(t * 1.23) * 1.12, 0.84],
+    ];
   return [...furniture[map], moving];
 }
+export function floats(t) {
+  return [-1, 1].map((s) => [s * 6.6, s * (2.88 + 1.65 * Math.sin(t * 1.72))]);
+}
 export function arena(t, map) {
-  const angle = t * (1.15 + map * 0.18);
+  const angle = t * (1.15 + (map % 3) * 0.18);
   return {
     x: Math.sin(t * 0.7) * 1.6,
     z: Math.cos(t * 0.6),

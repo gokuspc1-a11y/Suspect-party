@@ -1,68 +1,65 @@
-# Suspect Party 0.2
+# Suspect Party 2.0
 
-## Neu in dieser Version
+Gemeinsam spielen mit 3 bis 12 Personen. Diese Version erweitert das bestehende Spiel um einen begehbaren Warteraum, sechs zusätzliche Karten, Quiz, Turniere, Konten und ein kostenloses Sammelsystem. Details stehen in [GDD.md](GDD.md), [ARCHITEKTUR.md](ARCHITEKTUR.md) und [TESTS.md](TESTS.md).
 
-Die Umkleide bietet zusätzlich Panda- und Waschbärfell, die Disco-Pose und Winken. Bereits gespeicherte Outfits behalten ihre Auswahl. Bei der Abstimmung erscheint die Figur des Gastes, über dessen Antwort der Mauszeiger steht. Nach einer Runde tanzen die Sieger auf der Bühne. Bei mehreren Siegern wechselt die Ansicht automatisch.
+## In fünf Schritten zur ersten Runde
 
-Hotel Disco hat eine beleuchtete Tanzfläche mit Discokugeln. In der Korallenbucht bewegt sich das mittlere Hindernis zwischen zwei Pflanzengruppen. Im Mondlabor kreist es zwischen den Reaktoren. Die Verstecke erkennt man an den Beeren. Sobald der Server die Figur in einem Busch erkennt, steht am eigenen Namen „in Deckung“. Aus der Nähe kann der Jäger sie wieder sehen.
+1. ZIP vollständig entpacken. Unter Windows **Spielen.cmd** öffnen und das Fenster offen lassen. Voraussetzung sind Node.js ab 22.13 und ein aktueller Browser mit WebGL 2. Die ZIP enthält die Laufzeitbibliotheken. Alternativ im Spielordner `node server.js` ausführen und [lokal spielen](http://127.0.0.1:3210/).
+2. Optional unter **Konto** das aktuelle Gastprofil registrieren. Der Name darf 3–20 Zeichen aus A–Z, a–z, 0–9 und _ enthalten. Das Passwort braucht 10–128 Zeichen. Ein Login wechselt zum bestehenden Konto. Vor einem Gerätewechsel die bisherige Sitzung beenden. Beide Geräte müssen denselben Server verwenden. Es gibt keine Passwortwiederherstellung.
+3. **Lobby erstellen** und öffentlich oder privat wählen. **Link kopieren** oder den Raumcode teilen. Eine Adresse mit 127.0.0.1 funktioniert nur auf demselben Computer. Lokal kannst du den Link in zwei weiteren Tabs öffnen und dort jeweils **Als Gast spielen** wählen. Keine Bots. Für geheime Rollen eignen sich getrennte Geräte.
+4. Über **Terminal** Karten, Modi, Regeln, Themen und Turnierplan wählen und **Übernehmen** drücken. Für einen schnellen Einstieg **Vorlagen → Classic** wählen. Eine Änderung setzt die Bereitschaft zurück. Mitspieler können für eine Kombination aus Karte und Modus stimmen.
+5. Mindestens drei Teilnehmer einschließlich des mitspielenden Hosts klicken **Bereit**. Der Host startet. Spätere Gäste schauen bis zur nächsten Lobby zu. Zuschauer zählen zum Platzlimit. Nach Abschluss gibt es XP und eine kostenlose Kiste pro regulär beendeter Runde.
 
-## Windows-Schnellstart
-
-1. ZIP ganz entpacken und **Spielen.cmd** öffnen. Das Konsolenfenster bleibt während des Spiels geöffnet. Der Browser öffnet http://127.0.0.1:3210/ . Voraussetzung ist Node.js ab 22.13 mit integriertem SQLite. Die benötigten Bibliotheken und Schriften liegen bei.
-2. Unter **Umkleide** einen Namen und ein Outfit wählen und speichern. Ziehen dreht die Figur.
-3. **Lobby erstellen** wählen, Modus festlegen und den Raum öffnen. In der Lobby Karte und Zeit wählen. Eine Regeländerung setzt die Bereitschaft zurück.
-4. Zum lokalen Ausprobieren **Link kopieren** wählen und in zwei weiteren Tabs öffnen. Dort jeweils **Als Gast spielen** anklicken. Gastprofile gelten für die Dauer des Tabs. Es gibt keine Bots. Für eine echte Deduktionsrunde getrennte Geräte benutzen.
-5. Mindestens drei Teilnehmer klicken jeweils **Bereit**, auch der Host. Der Host startet. Bei laufender Partie kommen weitere Gäste als Zuschauer hinzu. Maximal zwölf Plätze einschließlich Zuschauern.
-
-## Bedienung
+## Steuerung
 
 | Taste | Aktion |
 | --- | --- |
-| WASD oder Pfeiltasten | Laufen |
-| Leertaste / T | Springen / Tanzen |
-| Enter / Esc | Chat öffnen / Eingabe verlassen |
-| E | Schubsen, fangen, Säule aktivieren oder Störung beheben |
-| R | Seitlichen Tunnel im Versteckspiel oder Verrätermodus nutzen |
-| C | Im Verrätermodus zwischen Übersichtskamera und Verfolgerkamera wechseln |
-| M | Auf der roten Mitte einmal pro Verräterrunde eine Abstimmung starten |
-| Q / F | Als Verräter sabotieren / nächsten Gast in Reichweite ausschalten |
+| WASD oder Pfeile | Laufen |
+| Leertaste / T / G | Springen, tanzen oder Emote-Rad öffnen |
+| E | In der Lobby nahegelegene Station benutzen. Im Spiel schubsen, fangen, Säule aktivieren oder reparieren |
+| R | Tunnel im Versteckspiel oder Verrätermodus verwenden |
+| C / M | Im Verrätermodus Kamera wechseln oder in der roten Mitte eine Abstimmung starten |
+| Q / F | Als Verräter sabotieren oder Ziel in Reichweite ausschalten |
+| Enter / Esc | Chat öffnen oder Eingabe verlassen |
 
-Im Versteckspiel verdecken die Büsche den Aufenthaltsort vor dem Jäger, bis er nahe herankommt. Der Jäger hat acht Sekunden Startverzögerung. In der Arena bewegt sich die Plattform und schrumpft. Spring über den pinken Balken und stoße andere mit E vom Rand. Das Hotel bietet Sprungfelder, die Insel Strömungen und das Labor seitlichen Schub.
+Die Umkleidefigur lässt sich durch Ziehen drehen. Auf Mobilgeräten gibt es Touch-Steuerung und eine einklappbare Lobbyansicht. Bei langsamer Grafik zunächst **Niedrig** wählen, Schatten ausschalten und Renderauflösung reduzieren. Bei fehlendem WebGL 2 Grafikbeschleunigung und Treiber prüfen. Bei Verbindungsfehlern Serverfenster, Adresse und WebSocket-Weiterleitung kontrollieren.
 
-Im Chat können lebende Teilnehmer nach der Eingabe diskutieren. In Gesprächsrunden gewinnt bei Stimmengleichheit die geheime Seite. Eine Runde bringt 15 XP, ein Sieg 35 XP. Alle 100 XP steigt das Level. Im Freundemenü die ID des anderen Spielers eintragen. Nach Annahme der Anfrage sind in der Lobby Einladungen über das Freundemenü möglich.
+Freunde über ihre Spieler-ID hinzufügen und nach Annahme der Anfrage in die Lobby einladen. Sprachchat startet erst durch Aktivierung und Mikrofonfreigabe. Lokal oder per HTTPS verwenden. Der direkte WebRTC-Verbindungsaufbau kann zwischen unterschiedlichen Netzwerken scheitern. Ein Relay ist nicht eingerichtet. Der Server speichert keinen Ton.
 
-## Betrieb über das Internet
+## Vorhandene Spielstände
 
-Die lokale Adresse ist nur auf demselben Gerät erreichbar. Für andere Geräte die Anwendung zentral hosten. Der Einladungslink verwendet die aufgerufene Adresse.
+Vor dem Update den alten Server beenden und den gesamten Ordner `data` sichern. Beim lokalen Umzug den gesicherten Ordner neben die neue server.js kopieren, ohne bestehende Daten zu überschreiben. Alternativ `DATA_DIR` auf das vorhandene Verzeichnis setzen. Für einen bisherigen Gast dieselbe Browseradresse und dasselbe Browserprofil verwenden. Die Registrierung übernimmt diesen Gast. Ein Wechsel zu Supabase übernimmt eine vorhandene SQLite-Datei nicht automatisch.
 
-Das Dockerfile ist für einen einzelnen Node-Dienst mit dauerhaftem Speicher vorbereitet. Im Projektordner mit Docker ausführen.
+## GitHub und Render
+
+Das entpackte Projekt mit package.json im Stammverzeichnis des Dienstes verwenden. Bei einem bestehenden Repository die Quelldateien aktualisieren und die vorhandene Git-Historie behalten. Weder data noch .env, Zugangsschlüssel, ZIP oder node_modules einchecken. Vor dem Veröffentlichen `git status` prüfen. Im frischen Checkout zuerst `npm install` ausführen.
+
+Für einen Node-Webdienst **eine Instanz** verwenden. Build-Befehl `npm install --omit=dev`, Startbefehl `npm start`, Node-Version ab 22.13. Render stellt PORT bereit. Bei Bedarf HOST auf `0.0.0.0` setzen. HTTPS und WebSocket-Upgrades mit unverändertem Hostnamen weiterleiten. Nur eine der folgenden Speicherarten verwenden.
+
+### Render Free mit externer Datenbank
+
+Der [lokale Speicher eines kostenlosen Render-Webdienstes](https://render.com/docs/free) ist flüchtig. Für dauerhafte Konten zuerst den externen Speicher einrichten.
+
+1. In Supabase ein Projekt erstellen. Im SQL Editor den Inhalt von [supabase.sql](supabase.sql) ausführen. Die Tabelle party_profiles muss über die Data API verfügbar sein. Der Zugriff für anonyme Nutzer und Browserkonten bleibt gesperrt.
+2. Unter den Projekteinstellungen die Projekt-URL und einen [serverseitigen Secret Key](https://supabase.com/docs/guides/getting-started/api-keys) entnehmen. Auch ein bestehender service_role-Schlüssel wird unterstützt.
+3. Im Render-Webdienst unter Environment **PARTY_SUPABASE_URL** auf die HTTPS-Projekt-URL und **PARTY_SUPABASE_SECRET** auf den geheimen Schlüssel setzen. Nur im Serverdienst hinterlegen. Niemals im Browsercode oder Repository speichern.
+4. Deployen und Logs prüfen. Ein Testkonto anlegen, Kiste öffnen, im Supabase Table Editor nur das Vorhandensein der Zeile kontrollieren. Danach den Dienst neu starten, erneut anmelden und Inventar vergleichen. Fehlermeldungen wie „Remote save pending“ vor einer Produktivfreigabe beheben.
+
+Beim Start lädt der Server die Profile. Änderungen werden im Hintergrund geschrieben. Noch nicht bestätigte Änderungen können bei einem harten Abbruch verloren gehen. Aktive Räume und Meldungen werden im Cloud-Modus nicht dauerhaft gespeichert. Die Einrichtung ist auf kleine private Spielgruppen ausgelegt.
+
+### SQLite mit dauerhaftem Datenträger
+
+Beide PARTY_SUPABASE-Variablen weglassen. Einen [persistenten Datenträger](https://render.com/docs/disks) unter /data einhängen und DATA_DIR auf /data setzen. Lokal lautet der Standardpfad data/party.db. Backups der Datenbank schützen, sie enthält Sitzungsdaten und Passworthashes.
+
+Alternativ mit Docker im Projektverzeichnis ausführen.
 
 ```sh
 docker build -t suspect-party .
 docker run -d --name suspect-party --restart unless-stopped -p 127.0.0.1:3210:3210 -v suspect-data:/data suspect-party
 ```
 
-Auf einem Hosting-Dienst alternativ das Dockerfile als Build verwenden, einen persistenten Datenträger unter /data einhängen und den HTTP-Port 3210 oder die gesetzte Variable PORT veröffentlichen. Der HTTPS-Proxy muss den ursprünglichen Host-Header und WebSocket-Upgrades weiterleiten. Den Dienst durchgehend auf einer Instanz betreiben. Ein Neustart trennt aktive Räume. Profile bleiben auf dem Datenträger. Ein eigener Computer wird beim externen Betrieb nur als Spielgerät benötigt.
+## Daten und Lizenzen
 
-Ohne Container startet `node server.js` auf Loopback. HOST, PORT und DATA_DIR ändern Adresse, Port und Datenpfad. `node test.js` startet auf Port 34371 eine separate Testinstanz mit temporärer Datenbank. Die Dauer hängt von der ausgelosten Roulette-Folge ab.
-
-## Stand der Spielversion
-
-Desktop-Browser mit WebGL 2 und Tastatur. Drei Karten, neun auswählbare Modi, deutscher Fragenpool und Textchat. Die 3D-Modelle entstehen im Code. Profile sind an den lokalen Browserschlüssel gebunden. Wer die Websitedaten löscht, verliert den Zugang zum Profil. In der Lobby bleibt ein unterbrochener Platz 45 Sekunden reserviert. Bei laufenden Runden laufen die Timer weiter. Sprachchat, Kontowiederherstellung, Moderationsoberfläche und Mehrserverbetrieb fehlen. Für einen offenen Publikumsbetrieb stehen Betriebserprobung und Missbrauchstests aus.
-
-Die Lizenzen von Three.js und ws stehen im jeweiligen Paketordner. Die Schriftlizenzen für Lilita One und Nunito liegen im Hauptordner.
-
-## Tests
-
-Die mitgelieferten Tests starten jeweils eine separate Spielinstanz. Sie verwenden ein temporäres Profilverzeichnis.
-
-- `node test.js` prüft den durchgehenden Spielablauf, Roulette, Wiederverbindung und die Übertragung an zwölf Clients.
-- `node round-tests.js` prüft auf Port 34375 parallel alternative Rundenausgänge, Zuschauerrechte, ungültige Eingaben, Spezialaktionen und Verstecke.
-
-## Testumfang
-
-- Drei getrennte Chrome-Profile spielten über die Oberfläche alle neun Modi bis zum Ergebnis. Die Konsole meldete im vollständigen Durchlauf keine JavaScript- oder WebGL-Fehler. Bei allen fünf Gesprächsmodi blieb eine begonnene Eingabe erhalten, während ein anderer Spieler seine Antwort abschickte. Die Roulette-Serie endete nach Wortspiel, Chaos Arena und Zahlenchaos mit der Siegerehrung.
-- Die WebSocket-Tests prüften zusätzlich die richtige und falsche letzte Wortchance, Enttarnung und Gleichstand, geheime Antworten, doppelte Eingaben und Stimmen, unzulässige Zahlen, Zuschauerrechte und die Punktevergabe. Undercover lief dabei auch mit sechs Spielern und zwei Mitgliedern der Minderheit.
-- Die Bewegungsprüfungen umfassten Schubsen, Abklingzeit, Ausscheiden, Startvorsprung der Versteckten, Fangen, Entkommen, verdeckte Positionen, Wiederauftauchen, Tunnel, Kamera, Sabotage, Reparatur und den Sieg durch vier aktivierte Stationen. Host-Wechsel und Wiederverbindung wurden ebenfalls geprüft.
-- Kurzmessung aus dem entpackten Paket bei 1280 × 800 in der Arena mit zwölf Spielern. Ein Chrome-Client zeichnete alle Figuren, elf weitere Clients waren per WebSocket verbunden. Über vier Sekunden wurden 59,94 Bilder und rund 15 Positionsupdates je Sekunde gemessen. 95 Prozent der Bildabstände lagen bei höchstens 18 ms. RX 550, Internetlatenz und Dauerlast wurden nicht gezielt gemessen.
-- Die Windows-Startdatei, das Docker-Image und öffentliches Hosting wurden nicht in einem vollständigen End-to-End-Test geprüft. Der Node-Server lief aus einem frisch entpackten Testarchiv.
+- Begriffe basieren teilweise auf [Emojibase von Miles Johnson](https://github.com/milesj/emojibase), Paket emojibase-data 18.0.0, und Unicode CLDR. Siehe emojibase-data-LICENSE.txt und Unicode-LICENSE.txt.
+- Länderangaben stammen aus [Countries von mledoze](https://github.com/mledoze/countries), Paket world-countries 5.1.0. Die abgeleiteten Datenbanken terms.json und geo.json sind in bearbeitbarer Form unter der [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) enthalten. Siehe world-countries-LICENSE.txt. Die Daten sind ein statischer Stand.
+- Schriften Lilita One und Nunito sowie die Laufzeitbibliotheken Three.js und ws enthalten ihre jeweiligen Lizenzen. Die Spielmodelle und Karten entstehen im Code. Das Quiz benutzt Text, keine Serienbilder oder Ausschnitte.
