@@ -1,0 +1,6 @@
+node_modules
+data
+*.zip
+test.js
+round-tests.js
+*.png

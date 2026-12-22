@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Suspect Party</title>
+    <link rel="stylesheet" href="/style.css" />
+    <link rel="icon" href="data:," />
+    <script type="importmap">
+      { "imports": { "three": "/three.module.min.js" } }
+    </script>
+  </head>
+  <body>
+    <div class="sun"></div>
+    <canvas></canvas>
+    <div id="tags"></div>
+    <main id="menu">
+      <header>
+        <button data-a="stats" class="user">
+          <span id="avatar">★</span><span id="name">Verbinde …</span
+          ><small id="level"></small>
+        </button>
+        <nav>
+          <button
+            data-a="friends"
+            title="Freunde"
+            aria-label="Freunde"
+            data-icon="friends"
+          ></button
+          ><button
+            data-a="stats"
+            title="Statistiken"
+            aria-label="Statistiken"
+            data-icon="chart"
+          ></button
+          ><button
+            data-a="settings"
+            title="Einstellungen"
+            aria-label="Einstellungen"
+            data-icon="settings"
+          ></button>
+        </nav>
+      </header>
+      <section class="home">
+        <div class="logo">
+          <div>SUSPECT</div>
+          <div>PARTY</div>
+        </div>
+        <div class="stack">
+          <button class="primary big" data-a="play" data-icon="play">
+            Spielen
+          </button>
+          <div class="pair">
+            <button data-a="create" data-icon="plus">Lobby erstellen</button
+            ><button data-a="join" data-icon="enter">Beitreten</button>
+          </div>
+          <button data-a="modes" data-icon="pad">Spielmodi</button>
+        </div>
+      </section>
+      <div class="custom">
+        <button data-a="edit" data-icon="shirt">Umkleide</button
+        ><button
+          data-a="dance"
+          title="Tanzen"
+          aria-label="Tanzen"
+          data-icon="note"
+        ></button>
+      </div>
+    </main>
+    <section id="room" hidden>
+      <div id="hud"></div>
+      <div id="actions"></div>
+      <aside id="chat">
+        <div id="messages"></div>
+        <form id="chatForm">
+          <input
+            maxlength="150"
+            id="chatText"
+            placeholder="Chat …"
+            autocomplete="off"
+          /><button data-icon="enter" aria-label="Senden"></button>
+        </form>
+      </aside>
+      <button
+        id="leave"
+        data-a="leave"
+        title="Raum verlassen"
+        aria-label="Raum verlassen"
+        data-icon="exit"
+      ></button>
+    </section>
+    <div id="overlay" hidden><section id="panel"></section></div>
+    <div id="notice" hidden></div>
+    <div id="status">Verbinde …</div>
+    <script type="module" src="/ui.js"></script>
+  </body>
+</html>
