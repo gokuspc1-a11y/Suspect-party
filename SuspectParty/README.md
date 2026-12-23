@@ -1,6 +1,6 @@
-# Suspect Party 3.0 – The Impostor Update
+# Suspect Party 3.1 – The Mansion Update
 
-Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 3 bis 12 Personen pro Raum. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
+Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
 
 ## Die erste Partie
 
@@ -12,18 +12,26 @@ Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 3 bis 12 
 
 Für Sprachchat Mikrofon nur bei Bedarf freigeben. Direkte WebRTC-Verbindungen erfordern localhost oder HTTPS und können bei restriktiven Netzwerken scheitern. Es gibt keinen Relay-Server. Das Textspiel funktioniert unabhängig davon. Bei geringer Bildrate die Grafikoptionen reduzieren.
 
+## In der Mansion
+
+Mit WASD oder den Pfeiltasten relativ zur Kamera laufen. Shift beschleunigt, die Leertaste springt. Die Maus bei gedrückter Taste ziehen und mit dem Mausrad zoomen. In den Einstellungen lässt sich die Empfindlichkeit ändern. G öffnet das Emote-Rad, T tanzt. Auf großen Desktop-Fenstern öffnet Enter den Lobbychat. Escape beendet die Texteingabe oder schließt einen Dialog.
+
+In der Nähe von Sofa, Atelier, Grammophon, Schatztruhe oder Pokalen **E** drücken oder den eingeblendeten Knopf antippen. Auf dem Sofa erneut E zum Aufstehen drücken. Auf kleinen Bildschirmen das Menü einklappen, damit der Joystick und die Aktionstasten sichtbar sind. Zum Rennen den Stick weit auslenken. Die Kamera lässt sich mit einer Wischbewegung drehen und mit zwei Fingern zoomen.
+
+Sobald der Host startet, öffnet sich die Tür zum Salon automatisch. Nach der Abstimmung folgt bei knappen Ergebnissen ein Kamerawechsel zwischen den Hauptverdächtigen. **Stimmen ansehen** zeigt im Ergebnis die letzte Wahl. Die Revanche beginnt am Tisch. **Zur Lobby** bringt alle wieder in die Mansion.
+
 ## Vorhandene Spielstände
 
 Vor dem Update den alten Server beenden und den gesamten Ordner `data` sichern. Beim lokalen Umzug den gesicherten Ordner neben die neue server.js kopieren, ohne bestehende Daten zu überschreiben. Alternativ `DATA_DIR` auf das vorhandene Verzeichnis setzen. Für einen bisherigen Gast dieselbe Browseradresse und dasselbe Browserprofil verwenden. Die Registrierung übernimmt diesen Gast. Ein Wechsel zu Supabase übernimmt eine vorhandene SQLite-Datei nicht automatisch.
 
 ## Veröffentlichung über GitHub und Render
 
-Für eine bestehende 2.0-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
+Für eine bestehende 3.0-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
 
-1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/impostor-3`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
+1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/mansion-31`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
 2. Aus der bisherigen Spielversion nur die obsoleten Modusdateien entfernen, soweit noch vorhanden. Dazu gehören anime.js, content.js, deck.js, terms.json, geo.json und map0.jpg bis map8.jpg. Vorhandene eigene Erweiterungen separat prüfen.
 3. Im Projektordner `npm install` und `npm test` ausführen. Mit `git status --short` und `git diff` die Änderungen kontrollieren, die gewünschten Dateien mit `git add` vormerken und die Auswahl mit `git diff --cached --stat` prüfen.
-4. Mit `git commit -m "Suspect Party 3.0 – The Impostor Update"` und `git push -u origin update/impostor-3` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
+4. Mit `git commit -m "Suspect Party 3.1 – The Mansion Update"` und `git push -u origin update/mansion-31` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
 5. In Render den bisherigen Dienst, das Stammverzeichnis, die Datenbankvariablen und den verbundenen Branch prüfen. Je nach Einstellung startet der [Deploy](https://render.com/docs/deploys) automatisch oder über **Manual Deploy → Deploy latest commit**. Den folgenden Abschnitt zur Speicherung vor dem ersten Deploy beachten.
 6. Im Browser die öffentliche HTTPS-Adresse öffnen und ein bekanntes Testprofil samt Inventar prüfen. Einen Raum per Link und Code mit zwei weiteren Profilen betreten und bis zur Revanche durchspielen. Bei Problemen den vorherigen Commit erneut ausliefern und vor einem Datenimport die Ursache untersuchen.
 

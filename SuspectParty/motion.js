@@ -1,0 +1,95 @@
+// Rectangles in world units. The same floor plan drives camera and walking.
+export const furniture = [
+  [-9, -12, 3.55, 1.3, 6],
+  [-9, -4, 3.45, 1.1, 2.4],
+  [-9, -8, 1.9, 1, 1.1],
+  [9, -12, 3.7, 1.4, 6],
+  [11, 1, 1.75, 1.45, 2.6],
+  [-11, 2, 1.55, 1.42, 3.6],
+  [0, 12, 4, 1.25, 5],
+  [7.7, 13.33, 2.25, 0.78, 8.6],
+  [-7.7, 13.33, 2.25, 0.78, 8.6],
+  [4.4, -12, 1, 1.35, 6],
+  [-4.4, -12, 1, 1.35, 6],
+  ...[-1, 1].flatMap((s) => [
+    [11 * s, 10, 1.5, 1.5, 4],
+    [12 * s, -7, 1, 1, 4],
+  ]),
+];
+export const seats = [-11, -9, -7];
+export function spawn(team) {
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI * 5) / 6,
+      x = 4.5 * Math.sin(a),
+      z = 4.5 * Math.cos(a);
+    if (!team.some((p) => p.pos && Math.hypot(p.pos.x - x, p.pos.z - z) < 1.6))
+      return { x, z, a: Math.PI + a, y: 0, vy: 0, seat: -1 };
+  }
+  return { x: 0, z: 0, a: Math.PI, y: 0, vy: 0, seat: -1 };
+}
+export function step(p, x, z, fast, dt) {
+  if (p.seat >= 0) return;
+  const size = Math.hypot(x, z),
+    speed = (fast ? 7 : 4.25) / Math.max(1, size);
+  if (size > 0.01) p.a = Math.atan2(x, z);
+  for (const k of ["x", "z"]) {
+    const old = p[k];
+    p[k] = Math.max(
+      -12.4,
+      Math.min(12.4, p[k] + dt * speed * (k === "x" ? x : z)),
+    );
+    for (const [u, v, w, d] of furniture)
+      if (Math.abs(p.x - u) < w + 0.75 && Math.abs(p.z - v) < d + 0.75) {
+        p[k] = old;
+        break;
+      }
+  }
+  p.vy -= 22 * dt;
+  p.y = Math.max(0, p.y + p.vy * dt);
+  if (!p.y) p.vy = 0;
+}
+export function editPlan(votes) {
+  const n = votes.length,
+    counts = new Map();
+  for (const { to } of votes) counts.set(to, (counts.get(to) || 0) + 1);
+  const rank = [...counts].sort((a, b) => b[1] - a[1]);
+  const tie = rank[0]?.[1] === rank[1]?.[1],
+    skip = !tie && rank[0]?.[0] === "skip";
+  const suspects = rank
+    .filter((v) => v[0] !== "skip" && (!tie || v[1] === rank[0][1]))
+    .map((v) => v[0]);
+  const duel = suspects.length > 1 && rank[0][1] - counts.get(suspects[1]) <= 1;
+  const beat = skip
+    ? Math.min(550, 2900 / n)
+    : tie
+      ? Math.min(645, 4100 / n)
+      : Math.min(830, 5700 / n);
+  const first = skip ? 650 : tie ? 960 : 1700,
+    cut = first + beat * n;
+  const focus = skip
+    ? []
+    : tie
+      ? suspects.slice(0, 3)
+      : duel
+        ? [suspects[0], suspects[1], suspects[0], suspects[1], suspects[0]]
+        : suspects.slice(0, 1);
+  const chase = skip
+    ? 0
+    : tie
+      ? 1750
+      : duel
+        ? 5050
+        : suspects.length > 1
+          ? 2100
+          : 1250;
+  return {
+    first,
+    beat,
+    cut,
+    focus,
+    chase,
+    tie,
+    skip,
+    total: Math.round(cut + chase + (tie || skip ? 180 : 3350)),
+  };
+}

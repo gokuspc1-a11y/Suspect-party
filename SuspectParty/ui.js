@@ -1,3 +1,4 @@
+import { controls, moves } from "./mansion.js";
 import { colors, cosmetics, defaultLook } from "./shared.js";
 import { preview, quality, update, groove, elapsed, shot } from "./world.js";
 import { mix, unlock, cue } from "./audio.js";
@@ -89,6 +90,7 @@ let tune = storage.tune !== "no";
 const send = (type, props = {}) => {
   if (ws?.readyState === 1) ws.send(JSON.stringify({ type, ...props }));
 };
+controls(document.querySelector("canvas"), send, doAction);
 function notice(msg) {
   $("notice").textContent = msg;
   $("notice").hidden = false;
@@ -146,6 +148,7 @@ function connect() {
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
 
+    if (m.moves) return moves(room, m.moves);
     if (m.drop != null) extras.drop(m.drop);
     if (m.authenticated) {
       close();
@@ -470,7 +473,7 @@ function roster() {
     "</strong>" +
     btn("copy", "Link kopieren", "minor") +
     "</div>" +
-    '<div class="row"><b>Kategorie</b>' +
+    '<div class="manorBrand">◆　IMPOSTOR</div><div class="row"><b>Kategorie</b>' +
     (owns() ? btn("categories", esc(r.topic) + "　⌄", "minor") : esc(r.topic)) +
     "</div>" +
     '<div class="row"><small>' +
@@ -504,7 +507,12 @@ function roster() {
     '<button data-v="wheel">Emotes</button></div><div class="pair">' +
     btn("friends", "Freunde") +
     btn("manage", "Spieler") +
-    "</div></aside>" +
+    '</div></aside><form class="glass" id="lobbyChat"><div>' +
+    r.chat
+      .slice(-2)
+      .map(([n, t]) => "<p><b>" + esc(n) + "</b> " + esc(t) + "</p>")
+      .join("") +
+    '</div><input id="lobbyText" placeholder="Enter · Chat" maxlength="110"></form>' +
     '<div class="dock glass">' +
     btn(
       "ready",
@@ -559,6 +567,7 @@ function drawRoom() {
   const p = mine(),
     name = r.phase;
   if (changed) {
+    lastIntro = "";
     phaseKey = key;
     selected = "";
     lastCue = "";
@@ -566,11 +575,15 @@ function drawRoom() {
     if (screen) close();
     mix(name);
     cue(
-      name === "role" && r.role === "Impostor"
-        ? "Impostor"
-        : name === "end"
-          ? r.winner
-          : name,
+      name === "verdict" && r.caught
+        ? "caught"
+        : name === "verdict" && !r.removed
+          ? "relief"
+          : name === "role" && r.role === "Impostor"
+            ? "Impostor"
+            : name === "victory"
+              ? r.winner
+              : name,
     );
   }
   $("menu").hidden = true;
@@ -581,7 +594,14 @@ function drawRoom() {
     !$("room").classList.contains("fold"),
   );
   $("fold").hidden = name !== "lobby";
-  $("tools").hidden = ["role", "intro", "verdict", "reveal"].includes(name);
+  $("tools").hidden = [
+    "role",
+    "arrival",
+    "victory",
+    "intro",
+    "verdict",
+    "reveal",
+  ].includes(name);
   $("voice").textContent = p.voice
     ? p.speaking
       ? "Mic · An"
@@ -597,6 +617,8 @@ function drawRoom() {
     '</b><strong id="timer"></strong></div>';
   let html = "";
   if (name === "lobby") html = roster();
+  if (name === "arrival")
+    html = '<div class="intro"><div id="caption"></div></div>';
   if (name === "intro")
     html = '<div class="intro"><div id="caption"></div></div>';
   if (name === "role") html = '<div class="veil">' + secret() + "</div>";
@@ -646,20 +668,42 @@ function drawRoom() {
     html += '<button class="peek" data-a="peek">Meine Rolle</button>';
   if (name === "reveal")
     html =
-      '<aside class="clues glass" id="ballots"></aside><div class="dock glass" id="reveal">Die Stimmen</div>';
-  if (name === "verdict")
+      '<aside class="clues glass" id="ballots"></aside><div class="dock glass" id="reveal"></div><div id="story"></div>';
+  if (name === "verdict" || name === "victory") {
+    const red =
+      (name === "verdict" && r.caught) ||
+      (name === "victory" && r.winner === "Impostor");
+    const title =
+      name === "victory"
+        ? r.winner === "Impostor"
+          ? "Impostor gewinnt"
+          : "Zivilisten gewinnen"
+        : r.removed
+          ? r.caught
+            ? "Impostor"
+            : "Zivilist"
+          : r.reason === "tie"
+            ? "Gleichstand"
+            : "Keine Entscheidung";
+    const sub =
+      name === "victory"
+        ? r.winner === "Impostor"
+          ? playerName(r.impostor) + " hat euch getäuscht"
+          : "Gemeinsam habt ihr den Impostor entlarvt"
+        : r.removed
+          ? r.caught
+            ? "Ihr habt ihn entlarvt!"
+            : "Ihr habt einen Unschuldigen gewählt."
+          : "Niemand scheidet aus.";
     html =
-      '<div class="dock glass outcome"><small class="caps">' +
-      (r.removed
-        ? "Zivilist"
-        : r.reason === "tie"
-          ? "Gleichstand"
-          : "Übersprungen") +
-      "</small><h2>" +
-      (r.removed
-        ? playerName(r.removed) + " scheidet aus"
-        : "Alle bleiben am Tisch") +
-      "</h2></div>";
+      '<div class="intro"><div id="story" class="' +
+      (red ? "crimson" : name === "verdict" ? "blue" : "") +
+      '"><h2>' +
+      title +
+      "</h2>" +
+      sub +
+      "</div></div>";
+  }
   if (name === "end")
     html =
       '<div class="winner ' +
@@ -674,8 +718,15 @@ function drawRoom() {
       '</div><div class="dock glass outcome"><span>Impostor　<b>' +
       playerName(r.impostor) +
       "</b>" +
+      " · " +
+      esc(r.category) +
+      " · " +
+      r.round +
+      " Rd." +
+      (p.reward != null ? " · +" + (p.reward ? 35 : 15) + " XP" : "") +
       (p.reward != null ? "　·　" + boxes[p.reward] + "-Kiste" : "") +
       "</span>" +
+      (r.votes?.length ? btn("results", "Stimmen ansehen", "minor") : "") +
       (owns()
         ? '<div class="pair">' +
           btn("again", "Revanche", "primary") +
@@ -726,6 +777,21 @@ function timeline() {
     }
   }
   $("fade").style.opacity = info.fade || 0;
+  if (room.phase === "arrival") {
+    const i = Math.floor(ms / 1000);
+    if (lastCue !== String(i)) {
+      lastCue = String(i);
+      if (i <= 2) cue("tick");
+      if (i === 3) cue("chime");
+      if (i === 5) cue("door");
+      $("caption").innerHTML =
+        i < 3
+          ? '<small class="caps">Der Salon öffnet</small><h1>' +
+            (3 - i) +
+            "</h1>"
+          : "";
+    }
+  }
   if (room.phase === "intro") {
     const id = info.focus;
     const value = id
@@ -739,22 +805,51 @@ function timeline() {
     }
   }
   if (room.phase === "reveal") {
-    const b = info.vote;
-    if (b && lastCue !== b.from) {
-      lastCue = b.from;
-      cue("beam");
-      const line = (v) =>
-        playerName(v.from) +
-        "　→　" +
-        (v.to === "skip" ? "Enthaltung" : playerName(v.to));
-      $("reveal").innerHTML = line(b);
+    const a = info.plan,
+      story = $("story"),
+      b = info.vote;
+    $("ballots").hidden = !info.visible || !!info.focus;
+    $("reveal").hidden = !b;
+    const line = (v) =>
+      playerName(v.from) +
+      "　→　" +
+      (v.to === "skip" ? "Enthaltung" : playerName(v.to));
+    const key = info.question ? "decision" : info.focus || b?.from || "wait";
+    if (lastCue !== key) {
+      lastCue = key;
+      story.innerHTML = info.question
+        ? "<h2>" +
+          playerName(info.focus) +
+          " wurde gewählt</h2>War es die richtige Entscheidung?"
+        : info.focus
+          ? "<h2>" + playerName(info.focus) + "</h2>"
+          : ms < a.first
+            ? "<h2>Die Entscheidung ist gefallen</h2>"
+            : "";
+      story.hidden = !story.innerHTML;
+      if (b) {
+        cue("beam");
+        $("reveal").innerHTML = line(b);
+      }
       $("ballots").innerHTML = room.votes
-        .slice(0, room.votes.indexOf(b) + 1)
+        .slice(0, info.visible)
         .map((v) => "<p>" + line(v) + "</p>")
         .join("");
       $("ballots").scrollTop = $("ballots").scrollHeight;
     }
+    if (ms < a.total - 1520 && ms > +(story.dataset.next || 0)) {
+      cue("heart");
+      story.dataset.next = ms + 950 - (560 * ms) / a.total;
+    }
   }
+  if (
+    room.phase === "verdict" &&
+    room.removed &&
+    !room.caught &&
+    ms > 2390 &&
+    room.players.filter((q) => !q.out).length > 2
+  )
+    $("story").innerHTML = "<h2>Der Impostor ist noch unter euch</h2>";
   if (room.phase === "end") hud.classList.toggle("finale", ms > 3000);
   else hud.classList.remove("finale");
 }
@@ -809,6 +904,20 @@ function doAction(a, id) {
         .querySelectorAll(".swatch")
         .forEach((el, i) => el.classList.toggle("active", i === +id));
       return preview(draft, draftGear);
+    case "results":
+      if (room?.phase === "end")
+        panel(
+          "Letzte Abstimmung",
+          room.votes
+            .map((v) =>
+              row(
+                playerName(v.from),
+                v.to === "skip" ? "Enthaltung" : "→ " + playerName(v.to),
+              ),
+            )
+            .join(""),
+        );
+      return;
     case "stats":
       return stats();
     case "friends":
@@ -861,7 +970,10 @@ function doAction(a, id) {
     case "settings":
       panel(
         "Einstellungen",
-        "<label>Sprache" +
+        '<label>Kameraempfindlichkeit<input type="range" min=".25" max="2.5" step=".05" id="sensitivity" value="' +
+          (storage.sensitivity || 1) +
+          '"></label>' +
+          "<label>Sprache" +
           select("language", ["Deutsch", "English", "Español"], language) +
           "</label><label>Grafik" +
           select(
@@ -910,6 +1022,7 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   const { id, value } = e.target;
+  if (id === "sensitivity") storage.sensitivity = value;
   if (id === "language") {
     storage.language = value;
     location.reload();
@@ -949,6 +1062,10 @@ document.addEventListener("submit", (e) => {
   e.preventDefault();
   const input = e.target.querySelector("input");
   const value = input.value.trim();
+  if (e.target.id === "lobbyChat") {
+    send("say", { text: value });
+    input.blur();
+  }
   if (e.target.id === "friend") send("friend", { id: value });
   if (e.target.id === "joinForm") send("join", { code: value });
   if (e.target.id === "hint") send("hint", { text: value, seq: room.seq });

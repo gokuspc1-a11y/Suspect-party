@@ -1,10 +1,10 @@
-# Suspect Party 3.0 – Spielregeln
+# Suspect Party 3.1 – Spielregeln
 
 Der Impostor muss unentdeckt bleiben. Die Zivilisten müssen ihn an den Hinweisen erkennen. Jede Partie beginnt mit 3 bis 12 Personen. Es gibt genau einen Impostor.
 
-## Im Salon
+## Von der Mansion in den Salon
 
-Die Krone markiert den Host. Er kann die Leitung übergeben, eine Kategorie festlegen und nach der Bereitschaft aller Anwesenden starten. Eine Kamerafahrt stellt die Gruppe vor. Danach sieht jede Person sieben Sekunden lang ihre eigene Karte. **Meine Rolle** ermöglicht später einen privaten Blick darauf.
+Vor dem Spiel kann jedes Mitglied die Villa erkunden. Der Start führt alle unabhängig von ihrem Standort in den Salon. Die Krone markiert den Host. Er kann die Leitung übergeben, eine Kategorie festlegen und nach der Bereitschaft aller Anwesenden starten. Eine Kamerafahrt stellt die Gruppe vor. Danach sieht jede Person sieben Sekunden lang ihre eigene Karte. **Meine Rolle** ermöglicht später einen privaten Blick darauf.
 
 Zivilisten kennen Kategorie und Wort. Der Impostor kennt nur die Kategorie. Die 540 Begriffe verteilen sich gleichmäßig auf zwölf Themen. Ein Raum zieht aus einem gemischten Vorrat je Thema. Erst nach allen 45 Begriffen wird neu gemischt. Der letzte Begriff darf dabei nicht direkt wiederkehren.
 
@@ -19,7 +19,10 @@ Zivilisten kennen Kategorie und Wort. Der Impostor kennt nur die Kategorie. Die 
 
 Die eindeutige Höchstzahl entscheidet. Liegt Überspringen vorn oder gibt es an der Spitze einen Gleichstand, scheidet niemand aus. Wer als Zivilist abgewählt wird, schaut bis zum Finale zu. Für die nächste Hinweisrunde bleiben Wort und Rollen erhalten. Zugreihenfolge und Stimmen werden neu bestimmt.
 
-## Finale
+## Showdown und Finale
+
+Bei einer knappen Wahl wechselt die Kamera zwischen den beiden Führenden. Ein eindeutiger Ausgang erhält eine kürzere Nahaufnahme. Bei Gleichstand oder Überspringen wird keine Rolle aufgedeckt. Bei einem Sieg läuft die Siegessequenz 6,2 Sekunden, bevor die Ergebnisaktionen freigeschaltet werden.
+
 
 Wenn der Impostor ausscheidet, gewinnen die Zivilisten. Bleiben nur der Impostor und ein Zivilist übrig, gewinnt der Impostor. Wer die Partie regulär beendet, erhält eine Kiste sowie 35 XP für einen Sieg oder 15 XP für eine Niederlage. Pro Match gibt es nur eine Auszahlung. Der Host startet mit mindestens drei Verbundenen eine Revanche oder kehrt zur Lobby zurück.
 

@@ -1,3 +1,5 @@
+import { build, walk, reset } from "./mansion.js";
+import { editPlan } from "./motion.js";
 import {
   top as tailoredTop,
   armwear,
@@ -869,6 +871,8 @@ function cat(parent, look, gear = {}) {
     tumble = 0;
   return {
     root,
+    ears,
+    eyes,
     head,
     body,
     animate(
@@ -882,6 +886,7 @@ function cat(parent, look, gear = {}) {
       push = 0,
       activeEmote = emote,
       sitting = false,
+      speed = 0,
     ) {
       const entry = has(18) ? Math.max(0, 1 - (t - born) / 1.2) : 0;
       const style = variant(17);
@@ -899,7 +904,10 @@ function cat(parent, look, gear = {}) {
       previousY = y;
       impact *= Math.exp(-9 * dt);
       airborne += (Number(y > 0.06) - airborne) * ease;
-      stride += dt * (8 + motion * (6 + style * 0.64));
+      stride +=
+        dt *
+        (speed ? Math.min(1.43, 0.48 + speed * 0.13) : 1) *
+        (8 + motion * (6 + style * 0.64));
       const walk = Math.sin(stride) * motion * (1 - airborne);
       const breathe = Math.sin(t * 3.4 + phase);
       const beat = Math.sin(t * (8 + (action % 4) * 1.3) + phase),
@@ -1304,7 +1312,11 @@ canvas.onpointerdown = (e) => {
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (drag) turn += e.movementX * 0.012;
+  if (
+    drag &&
+    (room?.phase !== "lobby" || document.querySelector("#overlay.editor"))
+  )
+    turn += e.movementX * 0.012;
 };
 canvas.onlostpointercapture = () => (drag = false);
 export function quality(reduced) {
@@ -1355,6 +1367,12 @@ const eyeAt = (a, r, y) => V(-Math.sin(a) * r, y, -Math.cos(a) * r);
 export function update(next, id, select = "", pick) {
   const prevRoom = room;
   room = next;
+  if (
+    !room ||
+    room.code !== prevRoom?.code ||
+    (room.phase === "lobby" && prevRoom?.phase !== "lobby")
+  )
+    reset();
   me = id;
   picked = select;
   onPick = pick;
@@ -1368,9 +1386,11 @@ export function update(next, id, select = "", pick) {
     return;
   }
   if (prevRoom !== room) nowOffset = room.now - Date.now();
-  const stamp = JSON.stringify(
-    room.players.map((p) => [p.id, p.look, p.gear, p.name, p.title]),
-  );
+  const stamp =
+    String(["arrival", "lobby"].includes(room.phase)) +
+    JSON.stringify(
+      room.players.map((p) => [p.id, p.look, p.gear, p.name, p.title]),
+    );
   if (stamp === stamped && cast.size) return;
   stamped = stamp;
   clearSeats();
@@ -1403,20 +1423,39 @@ export function shot() {
   if (!room) return {};
   const ms = elapsed(),
     i = Math.floor((ms - 2450) / 1820);
+  if (room.phase === "arrival")
+    return { fade: Math.max(0, Math.min(1, (ms - 7330) / 570)) };
   if (room.phase === "intro")
     return {
       focus: room.players[i]?.id,
       end: i >= room.players.length,
-      fade: Math.max(0, Math.min(1, ms / 680, (1950 - ms) / 890)),
+      fade: Math.max(
+        0,
+        Math.min(1, room.round === 1 ? 1 : ms / 680, (1950 - ms) / 890),
+      ),
     };
   if (room.phase === "hint") return { focus: room.turn };
   if (room.phase === "verdict") return { focus: room.removed };
-  if (room.phase === "end")
+  if (["victory", "end"].includes(room.phase))
+    return { focus: room.winner === "Impostor" ? room.impostor : null };
+  if (room.phase === "reveal") {
+    const a = editPlan(room.votes),
+      u = ms - a.cut,
+      i = Math.floor((ms - a.first) / a.beat);
+    const index = Math.min(
+      a.focus.length - 1,
+      Math.floor(
+        Math.pow(Math.max(0, u) / Math.max(1, a.chase), 1.37) * a.focus.length,
+      ),
+    );
     return {
-      focus: ms < 3600 || room.winner === "Impostor" ? room.impostor : null,
+      plan: a,
+      vote: room.votes[i],
+      visible: Math.min(room.votes.length, Math.max(0, i + 1)),
+      focus: u >= 0 ? a.focus[index] : null,
+      question: u >= a.chase && !a.tie && !a.skip,
     };
-  if (room.phase === "reveal")
-    return { vote: room.votes[Math.floor((ms - 330) / 700)] };
+  }
   return {};
 }
 const ray = new T.Raycaster();
@@ -1447,6 +1486,54 @@ let last = 0,
   zoom = 0;
 const approach = (a, b, k) => a + (b - a) * k;
 let exposure = 0;
+let mansion, previousSuspect;
+const embers = new T.Points(
+  dust,
+  new T.PointsMaterial({
+    color: 0xff9b58,
+    size: 0.116,
+    map: soft,
+    transparent: true,
+    depthWrite: false,
+  }),
+);
+scene.add(embers);
+const confetti = new T.InstancedMesh(
+  new T.BoxGeometry(0.091, 0.173, 0.016),
+  new T.MeshBasicMaterial(),
+  240,
+);
+const fleck = new T.Object3D();
+for (let i = 0; i < 240; i++)
+  confetti.setColorAt(
+    i,
+    new T.Color([0xffc442, 0xffe6af, 0xffb779, 0xc799ff][i % 4]),
+  );
+confetti.frustumCulled = false;
+scene.add(confetti);
+const mist = group(scene);
+const mistMat = new T.SpriteMaterial({
+  map: soft,
+  color: 0x100718,
+  transparent: true,
+  opacity: 0.73,
+  depthWrite: false,
+});
+for (let i = 0; i < 24; i++) mist.add(new T.Sprite(mistMat));
+const revealEyes = group(scene);
+for (const s of [-1, 1]) {
+  oval(
+    revealEyes,
+    flat(0xff192b),
+    s * 0.36,
+    0.116,
+    0.847,
+    0.114,
+    0.046,
+    0.017,
+  ).rotation.z = s * 0.33;
+  glow(revealEyes, s * 0.36, 0.116, 0.87, 0xff1212, 0.61, 1);
+}
 function frame(ms) {
   const dt = Math.min(0.09, (ms - last) / 1000);
   last = ms;
@@ -1456,6 +1543,21 @@ function frame(ms) {
     info = shot(),
     focus = cast.get(info.focus);
   camera.near = 0.05;
+  camera.fov = 32;
+  camera.aspect = a;
+  const roaming = !menu && ["lobby", "arrival"].includes(room.phase);
+  hall.visible = !roaming;
+  if (mansion) mansion.root.visible = roaming;
+  confetti.visible = mist.visible = revealEyes.visible = embers.visible = false;
+  const verdict = room?.phase === "verdict",
+    final = ["victory", "end"].includes(room?.phase),
+    bad = final && room.winner === "Impostor",
+    red = (verdict && room.caught) || bad;
+  const accent = red ? 0xff273b : verdict ? 0x75baff : 0xffdb81;
+  key.color.setHex(0xffe6c6);
+  ambient.color.setHex(red ? 0xff6381 : verdict ? 0x93bdff : 0xfff3ff);
+  rim.color.setHex(red ? 0xff1837 : final ? 0xffc248 : 0xf784aa);
+
   const home = menu ? "home" : "game",
     snap = home !== mode;
   mode = home;
@@ -1485,6 +1587,54 @@ function frame(ms) {
   document
     .querySelector(".vignette")
     .style.setProperty("--focus", exposure.toFixed(2));
+  if (roaming) {
+    mansion ??= build({
+      scene,
+      group,
+      box,
+      oval,
+      drum,
+      band,
+      ring,
+      glow,
+      brass,
+      flat,
+      sign,
+      medallion,
+      batch,
+      shadow,
+      sparkle,
+    });
+    scene.fog.density = 0.024;
+    table.visible = chairs.visible = false;
+    walk({
+      room,
+      me,
+      cast,
+      t,
+      dt,
+      ms: elapsed(),
+      model: mansion,
+      camera,
+      aim,
+      eye,
+    });
+    fill.position.copy(camera.position);
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+    return;
+  }
+  if (room?.phase === "reveal") {
+    const intensity = 1 - 0.56 * Math.min(1, t0 / 1.5);
+    ambient.intensity *= intensity;
+    key.intensity *= intensity;
+    rim.intensity *= intensity;
+    fill.intensity *= intensity;
+  }
+  if (red) {
+    key.intensity *= 0.4;
+    rim.intensity = 3;
+  }
   if (menu) {
     scene.fog.density = 0.021;
     if (hero) {
@@ -1516,6 +1666,10 @@ function frame(ms) {
     aim.set(offset, height, 0);
   } else {
     const fast = 1 - Math.exp(-4.25 * dt);
+    // Across the table, a cut is easier to read than a rapid orbit.
+    if (info.plan && focus && previousSuspect && previousSuspect !== info.focus)
+      yaw = focus.angle;
+    previousSuspect = info.plan && info.focus;
     const delta = focus ? focus.angle - yaw : 0;
     yaw += Math.atan2(Math.sin(delta), Math.cos(delta)) * fast;
     zoom = approach(zoom, focus ? 1 : 0, fast);
@@ -1530,7 +1684,17 @@ function frame(ms) {
     const wide = V(0, distance * 1.12 + 1.23, distance * 0.79);
     wide.y -= intro * 4;
     wide.z += intro * 3;
-    const closeDist = Math.max(room.phase === "end" ? 8.1 : 6.7, 4.55 / a);
+    const closeDist = Math.max(
+      bad
+        ? 7.9
+        : verdict
+          ? 5.86 + Math.min(t0, 3) * 0.42
+          : info.question
+            ? 6.7 -
+              0.85 * Math.min(1, (elapsed() - info.plan.total + 3350) / 3100)
+            : 6.7,
+      4.55 / a,
+    );
     // On narrow screens the close-up camera can cross the opposite seat.
     camera.near = Math.max(0.05, (closeDist - 6) * zoom);
     const follow = eyeAt(
@@ -1538,15 +1702,52 @@ function frame(ms) {
       radius - closeDist,
       2.96 + 0.09 * Math.sin(t * 0.89),
     );
-    const mid = eyeAt(yaw, radius, room.phase === "end" ? 2.71 : 2.52);
+    const mid = eyeAt(yaw, radius, bad ? 3.4 : 2.52);
     eye.copy(wide).lerp(follow, zoom);
     eye.y += Math.sin(pi * zoom) * 2;
     aim.set(0, 1.34, 0).lerp(mid, zoom);
+    if (final && !bad) {
+      const f = room.phase === "end" ? 1 : Math.min(1, t0 / 6.2);
+      eye.applyAxisAngle(up, 0.79 * f);
+      eye.multiplyScalar(1.05 - 0.07 * f);
+      rim.intensity = 2.3;
+      key.color.setHex(0xffdf9a);
+      if (room.phase === "victory") {
+        confetti.visible = true;
+        for (let i = 0; i < confetti.count; i++) {
+          const a = i * 13.53,
+            r = 2 + ((i * 37) % 69) * 0.075,
+            h = 9 - ((t0 * (1.9 + (i % 11) * 0.093) + i * 0.73) % 10);
+          fleck.position.set(
+            sin(a) * r + 0.34 * sin(t0 * 2 + a),
+            h,
+            cos(a) * r,
+          );
+          fleck.rotation.set(t0 * 3 + a, 4 * t0 - a, t0 + a);
+          fleck.scale.setScalar(
+            Math.min(1, (6.2 - t0) * 2) > 0 ? Math.min(1, (6.2 - t0) * 2) : 0,
+          );
+          fleck.updateMatrix();
+          confetti.setMatrixAt(i, fleck.matrix);
+        }
+        confetti.instanceMatrix.needsUpdate = true;
+      }
+    }
+    if (bad) {
+      const rise =
+        room.phase === "end" ? 1 : T.MathUtils.smoothstep(t0, 0, 1.39);
+      eye.copy(eyeAt(yaw, radius * (1 - rise) - closeDist, 2.76));
+      aim.copy(eyeAt(yaw, radius * (1 - rise), 2.56 + 0.8 * rise));
+    }
     if (focus) {
       spot.position.copy(eyeAt(yaw, 1.02, 6.45));
-      spot.target.position.copy(mid);
-      spot.target.position.y = 2.31;
-      spot.color.setHex(room.phase === "end" ? 0xff7058 : 0xffedda);
+      spot.target.position.copy(bad ? aim : mid);
+      spot.target.position.y = bad ? 3 : 2.31;
+      if (bad) {
+        spot.position.copy(eyeAt(yaw, -2, 7.77));
+        spot.intensity = 44;
+      }
+      spot.color.setHex(verdict || final ? accent : 0xffedda);
     }
     if (draw && draw.to !== "skip") {
       const from = cast.get(draw.from),
@@ -1573,14 +1774,14 @@ function frame(ms) {
     const voting = room.phase === "vote";
     const high = p.id === info.focus,
       removed = room.removed === p.id && room.phase === "verdict";
-    const spy = room.phase === "end" && room.impostor === p.id;
-    const win = room.phase === "end" && (room.winner === "Impostor") === spy;
+    const spy = (final && room.impostor === p.id) || (removed && room.caught);
+    const win = final && (room.winner === "Impostor") === spy;
     const d = (room.since + elapsed() - (p.at || 0)) / 1000;
     const gesture = d < 2 || win || removed || spy || draw?.to === p.id;
     const em = win
       ? p.gear[19] != null
         ? 5 + (p.gear[19] % 10)
-        : 1
+        : Math.round(c.angle * 7) % 4
       : spy
         ? 11
         : removed
@@ -1588,11 +1789,20 @@ function frame(ms) {
           : draw?.to === p.id
             ? 3
             : p.emote;
-    c.root.visible = !menu;
-    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, true);
+    c.root.visible = !menu && (!p.out || removed || win || spy);
+    if (!c.root.visible) {
+      tag.hidden = true;
+      continue;
+    }
+    c.root.position.copy(eyeAt(c.angle, radius, 0.49));
+    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, !(spy && bad));
     c.root.scale.setScalar(p.out && !spy && !removed && !win ? 0.74 : 1);
     c.root.position.y =
-      0.495 + (high ? 0.055 : 0) + (spy && win ? 0.11 * Math.sin(t0 * 4) : 0);
+      (win && !spy
+        ? 0.495 + 0.29 * Math.max(0, Math.sin(t * 5 + c.angle))
+        : 0.495) +
+      (high ? 0.055 : 0) +
+      (spy && win ? 0.11 * Math.sin(t0 * 4) : 0);
     if (!menu && room.phase === "vote" && p.id === picked)
       c.root.position.y += 0.13;
     c.head.rotation.y += 0.13 * Math.sin(0.82 * t + c.angle);
@@ -1603,15 +1813,69 @@ function frame(ms) {
       (p.voted && voting ? 0.075 : 0);
     c.body.rotation.z += 0.02 * Math.sin(t + c.angle);
     c.root.rotation.y = c.angle + 0.056 * Math.sin(t * 0.77 + c.angle);
+    if (room.phase === "reveal" && high) {
+      c.head.rotation.y += 0.21 * sin(t0 * 4);
+      c.body.rotation.z += 0.028 * sin(35 * t0);
+      c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.19));
+    }
+    if (removed && !spy) {
+      c.head.rotation.y += 0.34 * sin(t0 * 7);
+      c.head.rotation.x += 0.22;
+      c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.42));
+      c.root.scale.setScalar(1 - T.MathUtils.smoothstep(t0, 2.12, 3.74));
+    }
+    if (spy && bad) {
+      const u = room.phase === "end" ? 1 : T.MathUtils.smoothstep(t0, 0, 1.39);
+      c.root.position.copy(
+        eyeAt(
+          c.angle,
+          radius * (1 - u),
+          0.5 + 1.08 * u + Math.sin(u * pi) * 1.8,
+        ),
+      );
+      c.root.rotation.y = c.angle + 0.22 * sin(t0 * 2);
+    }
+    if (spy && red) {
+      if (revealEyes.parent !== c.head) c.head.add(revealEyes);
+      revealEyes.visible = bad || t0 > 0.42;
+      c.head.rotation.x += 0.23 * Math.cos(Math.min(1, t0) * pi);
+      mist.visible = true;
+      mist.position.copy(c.root.position);
+      mist.rotation.y = c.angle;
+      mist.children.forEach((f, i) => {
+        const u = (t * 0.54 + i * 0.123) % 1;
+        f.position.set(
+          (i % 2 ? 1 : -1) * (0.78 + u * 0.88 + sin(i) * 0.35),
+          0.45 + u * 2.7,
+          cos(i) * 0.38,
+        );
+        f.scale.setScalar(Math.sin(u * pi) * 1.61);
+      });
+    }
+    if (removed || (spy && bad) || (win && !bad)) {
+      embers.visible = true;
+      embers.material.color.setHex(accent);
+      embers.position.copy(c.root.position);
+      embers.position.y -= 1;
+      embers.scale.setScalar(final && !bad ? 1 : 0.27);
+      if (final && !bad) embers.position.set(0, -(t0 * 1.35) % 3, 0);
+      embers.rotation.y = t * 0.66;
+    }
+    tag.style.scale = "";
     point.copy(c.root.position);
     point.y += 3.83 * c.root.scale.y;
     point.project(camera);
     tag.hidden =
       menu ||
+      p.out ||
       zoom > 0.06 ||
       !["lobby", "vote", "discuss", "reveal", "verdict"].includes(room.phase);
     if (tag.hidden) continue;
+    const count = info.plan
+      ? room.votes.slice(0, info.visible).filter((v) => v.to === p.id).length
+      : 0;
     const label =
+      (count ? "♦ " + count + "  " : "") +
       (p.out
         ? "× "
         : !p.online
@@ -1620,7 +1884,8 @@ function frame(ms) {
             ? "✓ "
             : room.phase === "lobby" && p.ready
               ? "✓ "
-              : "") + p.name;
+              : "") +
+      p.name;
     if (tag.textContent !== label) tag.textContent = label;
     tag.classList.toggle("selected", picked === p.id || p.id === draw?.to);
     tag.classList.toggle(

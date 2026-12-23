@@ -170,3 +170,166 @@ button.noir {
 .noir[aria-pressed="true"] b {
   color: #65ffe1;
 }
+#room:not([data-phase="lobby"]) #manor,
+#hop,
+#emotes,
+#pad {
+  display: none;
+}
+#manor button,
+#pad {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+}
+#use,
+#keys,
+#story {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+}
+#use {
+  bottom: 19%;
+  background: #28182bf2;
+  color: #ffdd9e;
+}
+#keys {
+  top: 3%;
+  color: #ffeac4;
+  font-size: 12px;
+  text-shadow: 0 2px 6px black;
+}
+#story {
+  bottom: 10%;
+  width: 100%;
+  padding: 5vh 0 2vh;
+  background: linear-gradient(transparent, #100919eb);
+  font-size: clamp(15px, 2.1vh, 28px);
+  animation: appearStory 0.72s both;
+}
+#story h2 {
+  color: #ffdc91;
+  font: 900 clamp(24px, 5.3vh, 76px) Georgia;
+  letter-spacing: 0.02em;
+  margin: 0 0 0.45rem;
+  text-shadow: 0 2px 19px #210e18;
+}
+#story.crimson h2 {
+  color: #ff574a;
+  text-shadow: 0 0 25px #ff0013;
+}
+#story.blue h2 {
+  color: #99dfff;
+}
+@keyframes appearStory {
+  from {
+    opacity: 0;
+    filter: blur(7px);
+  }
+}
+#lobbyChat {
+  position: absolute;
+  bottom: 3%;
+  right: 2%;
+  width: min(23vw, 300px);
+  padding: 0.52rem;
+}
+#lobbyChat p {
+  font-size: 0.87rem;
+  overflow-wrap: anywhere;
+  max-height: 3.6em;
+  overflow: auto;
+  margin: 0.2rem;
+}
+#lobbyChat input {
+  padding: 0.52rem;
+}
+.manorBrand {
+  font-size: 0.76rem;
+  letter-spacing: 0.19em;
+  color: #ffda8b;
+}
+[data-phase="lobby"] .lobby {
+  max-height: 72vh;
+  overflow: auto;
+}
+@media (max-width: 1100px), (pointer: coarse) {
+  #keys {
+    display: none;
+  }
+  #lobbyChat {
+    display: none;
+  }
+  #hop,
+  #emotes,
+  #pad {
+    display: block;
+    border-radius: 50%;
+    background: #241332b8;
+    border: 2px solid #fff6;
+  }
+  #pad {
+    bottom: 17%;
+    left: 5%;
+    width: 102px;
+    height: 102px;
+  }
+  #stick {
+    display: block;
+    width: 40px;
+    height: 40px;
+    margin: 29px;
+    border-radius: 50%;
+    background: #ffdfaad9;
+  }
+  #hop,
+  #emotes {
+    right: 5%;
+    bottom: 18%;
+    width: 54px;
+    height: 54px;
+    font-size: 1.55rem;
+    padding: 0;
+  }
+  #emotes {
+    bottom: calc(18% + 63px);
+  }
+  #use {
+    bottom: 32%;
+  }
+  [data-phase="lobby"]:not(.fold) #manor {
+    display: none;
+  }
+}
+@media (max-height: 500px) {
+  #pad,
+  #hop {
+    bottom: 5%;
+  }
+  #emotes {
+    bottom: calc(5% + 59px);
+  }
+  #keys {
+    display: none;
+  }
+}
+#keys {
+  background: #180e23cc;
+  border: 1px solid #ffdc9138;
+  border-radius: 20px;
+  padding: 7px 17px;
+  white-space: nowrap;
+  animation: quietKeys 1s 6s forwards;
+}
+@keyframes quietKeys {
+  to {
+    opacity: 0;
+  }
+}
+[data-phase="end"] .outcome {
+  max-height: 46vh;
+  overflow: auto;
+  justify-content: flex-start;
+}

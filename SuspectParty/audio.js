@@ -11,7 +11,7 @@ export function mix(next = phase) {
   phase = next;
   if (!ctx) return;
   music.gain.setTargetAtTime(
-    localStorage.tune === "no" || phase === "home"
+    localStorage.tune === "no" || ["home", "reveal"].includes(phase)
       ? 0
       : volume() * (["hint", "discuss"].includes(phase) ? 0.22 : 0.66),
     ctx.currentTime,
@@ -86,7 +86,39 @@ export function unlock() {
 }
 export function cue(event) {
   if (!ctx) return;
+  if (event === "heart") {
+    note(fx, 34, 0, 0.24, 0.67);
+    note(fx, 31, 0.18, 0.21, 0.42);
+    return;
+  }
+  if (event === "floor" || event === "rug") {
+    note(
+      fx,
+      event === "floor" ? 47 : 39,
+      0,
+      0.104,
+      event === "floor" ? 0.125 : 0.072,
+      "triangle",
+    );
+    return;
+  }
+  if (event === "crackle") {
+    note(fx, 63 + Math.random() * 22, 0, 0.033, 0.031, "sawtooth");
+    return;
+  }
+  if (event === "clock") {
+    note(fx, 78, 0, 0.046, 0.032, "triangle");
+    return;
+  }
+  if (event === "caught") {
+    for (let j = 0; j < 4; j++)
+      note(fx, 43 - 5 * j, 0.09 * j, 2, 0.38, "triangle");
+    return;
+  }
   const score = {
+    relief: [55, 62, 67],
+    chime: [50, 62, 69, 74],
+    door: [31, 38, 43, 50, 62],
     intro: [38, 45, 50, 53],
     role: [62, 69, 74],
     Impostor: [39, 38, 27],

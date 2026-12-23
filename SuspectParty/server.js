@@ -1,3 +1,4 @@
+import { spawn, step, seats, editPlan } from "./motion.js";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
@@ -60,6 +61,8 @@ for (const path of [
   "locale.js",
   "expansion.js",
   "world.js",
+  "motion.js",
+  "mansion.js",
   "noir.js",
   "wardrobe.js",
   "update.css",
@@ -286,10 +289,10 @@ const talks = (r, p) =>
     r.phase === "discuss" ||
     (r.phase === "hint" && current(r) === p.id));
 function state(r) {
-  const results = r.phase === "end",
-    shown = ["reveal", "verdict", "end"].includes(r.phase);
+  const results = ["victory", "end"].includes(r.phase),
+    shown = ["reveal", "verdict", "victory", "end"].includes(r.phase);
   for (const p of connected(r)) {
-    const priv = !["lobby", "intro"].includes(r.phase);
+    const priv = !["lobby", "arrival", "intro"].includes(r.phase);
     const impostor = p.id === r.impostor;
     const blocked = (q) =>
       p.s.profile.blocked.includes(q.id) || q.s?.profile.blocked.includes(p.id);
@@ -312,6 +315,7 @@ function state(r) {
       chat: r.chat.filter((line) => !p.s.profile.blocked.includes(line[2])),
       players: r.players.map((q) => ({
         id: q.id,
+        ...(["arrival", "lobby"].includes(r.phase) ? { pos: q.pos } : {}),
         name: q.name,
         look: q.look,
         gear: q.gear,
@@ -326,8 +330,12 @@ function state(r) {
         voted: q.vote != null,
       })),
       ...(shown ? { votes: r.ballots } : {}),
-      ...(["verdict", "end"].includes(r.phase)
-        ? { removed: r.removed, reason: r.reason }
+      ...(["verdict", "victory", "end"].includes(r.phase)
+        ? {
+            removed: r.removed,
+            reason: r.reason,
+            caught: r.removed === r.impostor,
+          }
         : {}),
       ...(results
         ? { impostor: r.impostor, winner: r.winner, reward: p.reward }
@@ -358,6 +366,12 @@ function lobby(r) {
   });
   for (const p of r.players)
     Object.assign(p, { out: false, ready: false, vote: null, miss: 0 });
+  for (const p of r.players) {
+    p.pos = null;
+    p.control = null;
+    p.at = 0;
+  }
+  for (const p of r.players) p.pos = spawn(r.players);
   phase(r, "lobby");
 }
 function start(r) {
@@ -391,7 +405,8 @@ function start(r) {
     removed: null,
     winner: null,
   });
-  phase(r, "intro", introLength(r.players.length));
+  if (r.phase === "lobby") phase(r, "arrival", 8000);
+  else phase(r, "intro", introLength(r.players.length));
 }
 function newRound(r) {
   r.order = shuffle(active(r).map((q) => q.id));
@@ -441,7 +456,7 @@ function reveal(r) {
         ? "skip"
         : "out";
   r.removed = r.reason === "out" ? top[0] : null;
-  phase(r, "reveal", 1100 + 700 * r.ballots.length);
+  phase(r, "reveal", editPlan(r.ballots).total);
 }
 function checkWin(r) {
   if (r.phase === "end" || r.phase === "lobby") return false;
@@ -469,11 +484,15 @@ function checkWin(r) {
     save(a);
     if (p.s) profile(p.s);
   }
-  phase(r, "end");
+  phase(r, "victory", 6200);
   return true;
 }
 function advance(r) {
   switch (r.phase) {
+    case "victory":
+      return phase(r, "end");
+    case "arrival":
+      return phase(r, "intro", introLength(r.players.length));
     case "intro":
       return phase(r, "role", 7000);
     case "role":
@@ -487,10 +506,11 @@ function advance(r) {
     case "reveal": {
       const target = r.players.find((q) => q.id === r.removed);
       if (target) target.out = true;
-      if (!checkWin(r)) phase(r, "verdict", 4800);
+      phase(r, "verdict", target ? 3900 : 2300);
       return;
     }
     case "verdict":
+      if (checkWin(r)) return;
       r.round++;
       return newRound(r);
   }
@@ -499,14 +519,14 @@ function depart(r, p) {
   if (p.gone) return;
   p.gone = true;
   if (r.phase === "lobby") r.players = r.players.filter((q) => q !== p);
-  else if (r.phase === "end") {
+  else if (["victory", "end"].includes(r.phase)) {
     state(r);
     return;
   } else {
     p.out = true;
     // The sealed result must survive departures during the reveal.
     // Resolve both the departure and the vote at the end of the animation.
-    if (r.phase === "reveal") return state(r);
+    if (["reveal", "verdict"].includes(r.phase)) return state(r);
     if (r.phase !== "verdict") {
       r.removed = p.id;
       r.reason = "left";
@@ -522,6 +542,7 @@ function leave(s, explicit) {
   const r = s.room,
     p = s.player;
   if (!r || p.s !== s) return;
+  p.control = null;
   p.s = null;
   p.voice = false;
   p.expire = Date.now() + 45000;
@@ -550,6 +571,7 @@ function join(s, r) {
       ready: false,
       out: false,
     };
+    p.pos = spawn(r.players);
     r.players.push(p);
   }
   if (p.gone || p.s) return error(s, "Platz nicht verfügbar");
@@ -699,6 +721,46 @@ function action(s, m) {
     }
     return;
   }
+  if (r.phase === "lobby" && k === "walk") {
+    if (
+      !Number.isFinite(m.x) ||
+      !Number.isFinite(m.z) ||
+      Math.hypot(m.x, m.z) > 1.01
+    )
+      return;
+    p.control = { x: m.x, z: m.z, fast: m.fast === true, time: Date.now() };
+    if (m.jump === true && !p.pos.y && p.pos.seat < 0) p.pos.vy = 8;
+    return;
+  }
+  if (r.phase === "lobby" && k === "sit") {
+    const b = p.pos;
+    if (b.seat >= 0) Object.assign(b, { seat: -1, z: -1.9, a: 0 });
+    else {
+      const i = seats.findIndex(
+        (x, i) =>
+          Math.hypot(b.x - x, b.z + 4) < 3.3 &&
+          !r.players.some((q) => q.pos.seat === i),
+      );
+      if (i < 0) return error(s, "Kein freier Platz in Reichweite");
+      Object.assign(b, {
+        seat: i,
+        x: seats[i],
+        z: -4.38,
+        a: Math.PI,
+        y: 0,
+        vy: 0,
+      });
+    }
+    return state(r);
+  }
+  if (r.phase === "lobby" && k === "say" && Date.now() > (p.lastChat || 0)) {
+    const text = clean(m.text, 110);
+    if (!text) return;
+    p.lastChat = Date.now() + 500;
+    r.chat.push([p.name, text, p.id]);
+    r.chat = r.chat.slice(-5);
+    return state(r);
+  }
   if (k === "voice") {
     p.voice = m.on === true;
     return state(r);
@@ -814,6 +876,29 @@ function action(s, m) {
 setInterval(() => {
   const now = Date.now();
   for (const r of rooms.values()) {
+    if (r.phase === "lobby") {
+      const dt = Math.min(0.09, (now - (r.walkTime || now)) / 1000);
+      r.walkTime = now;
+      for (const p of r.players) {
+        const v =
+          p.control && now - p.control.time < 350 ? p.control : { x: 0, z: 0 };
+        step(p.pos, v.x, v.z, v.fast, dt);
+      }
+      if (now >= (r.broadcast || 0)) {
+        const moves = r.players.map(({ id, pos: b }) => [
+          id,
+          ...[b.x, b.z, b.a, b.y].map((x) => Math.round(x * 100) / 100),
+          b.seat,
+        ]);
+        const key = JSON.stringify(moves);
+        if (key !== r.motionKey || now - r.lastSync > 1200) {
+          r.motionKey = key;
+          r.lastSync = now;
+          for (const q of connected(r)) send(q.s, { moves });
+        }
+        r.broadcast = now + 50;
+      }
+    }
     for (const p of [...r.players]) if (!p.s && p.expire <= now) depart(r, p);
     if (!connected(r).length && r.players.every((p) => p.gone)) {
       rooms.delete(r.code);

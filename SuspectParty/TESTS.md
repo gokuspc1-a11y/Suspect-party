@@ -1,4 +1,19 @@
-# Suspect Party 3.0 – Testprotokoll
+# Suspect Party 3.1 – Abnahme
+
+## Mansion und Showdown
+
+`npm test` führt jetzt vier Testprogramme aus. In `mansion-tests.js` werden zwölf Startplätze, 7.800 Bewegungsschritte gegen die Möbelgrenzen, ungültige Bewegungsdaten, Springen, die entfernte Ansicht von Positionen, Hinsetzen, Wiederverbindung, Chat und unterschiedliche Schnitte des Showdowns geprüft. Der erweiterte Mehrspielertest prüft auch den Wiedereinstieg während der Enthüllung, das Ausbleiben vorzeitiger Ergebnisfelder und den Schutz gegen einen verfrühten Neustart.
+
+Erfolgreiche lokale Browserläufe mit Chrome und Software-Rendering
+
+- Drei getrennte Browserprofile mit privaten Rollen, Hinweisen, Chat, Wahl eines Zivilisten, Impostor-Sieg und Rückkehr in die Mansion.
+- Ein Browser mit fünf simulierten Mitspielern, knapper Abstimmung, Showdown, Zivilistensieg und Stimmenübersicht. Die Lobby wurde bei 1280 × 720, 1366 × 768, 1920 × 1080, 2560 × 1440, 2560 × 1080, 1024 × 768, 390 × 844 und 844 × 390 ohne horizontale Dokumentüberbreite gerendert.
+- Ein Browser mit elf simulierten Mitspielern, zwölf Hinweisen, Wechsel der Auswahl per Klick auf zwei 3D-Modelle, Rollenenthüllung und Rückkehr.
+- Tastatur, Maus und Bildschirmsteuerung einschließlich Springen, Rennen, Sofaplatz, Atelier, Wänden, Emotes und Joystick. Der Cloud-Test verwendete simulierte Antworten.
+
+Kein Lasttest mit zwölf physischen Geräten, kein Live-Deploy und keine Messung der Bildrate auf Zielhardware. Die ältere Layoutmessung unten beschreibt die Tischlobby der Vorversion. In 3.1 ist die Lobby frei begehbar.
+
+## Vorversion 3.0 und Kleidung
 
 ## Reproduzierbare Tests im Paket
 

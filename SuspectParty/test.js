@@ -74,6 +74,13 @@ async function match(size) {
   await wait(() => host.room.players.every((p) => p.ready));
   host.send("start");
   const all = (phase) => wait(() => team.every((c) => c.room?.phase === phase));
+  await all("arrival");
+  assert(
+    team.every(
+      (c) =>
+        !c.room.role && !c.room.word && c.room.until - c.room.since === 8000,
+    ),
+  );
   await all("intro");
   assert(team.every((c) => !c.room.word && !c.room.role));
   assert(team.every((c) => c.room.players[0].gear[13] === tuxedo));
@@ -150,6 +157,23 @@ async function match(size) {
       }
     }
     await all("reveal");
+    if (size === 12) {
+      const last = team[11];
+      last.ws.close();
+      await wait(() => !host.room.players[11].online);
+      team[11] = await client(last.token, code);
+      await all("reveal");
+      assert.equal(team[11].room.since, host.room.since);
+      console.log("Mid-showdown resume OK");
+    }
+    assert(
+      team.every(
+        (c) =>
+          !("impostor" in c.room) &&
+          !("caught" in c.room) &&
+          !("winner" in c.room),
+      ),
+    );
     assert.equal(host.room.votes.length, size);
     team.forEach((c, i) =>
       assert.equal(
@@ -163,6 +187,14 @@ async function match(size) {
       assert(!host.room.players.some((p) => p.out));
       console.log(size, "skip / tie OK");
     } else {
+      await all("verdict");
+      assert.equal(host.room.caught, size !== 3);
+      assert(team.every((c) => !("winner" in c.room)));
+      await all("victory");
+      host.send("again");
+      host.send("lobby");
+      await ready();
+      assert.equal(host.room.phase, "victory");
       await all("end");
       check();
       assert.equal(host.room.winner, size === 3 ? "Impostor" : "Zivilisten");
