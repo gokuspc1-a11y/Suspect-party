@@ -1,23 +1,18 @@
-# Suspect Party 2.0 · Architektur und Änderungen seit 0.2
+# Suspect Party 3.0 – Aufbau und Datenfluss
 
-## Spiellaufzeit
+## Server
 
-- **server.js** bedient eine feste Liste öffentlicher Dateien und WebSockets am selben Port. Räume, Zeit, Zufall, Teamverteilung, Punkte, Kollisionen, Bewegung, Interaktionsreichweiten, Inventar und Rollen liegen auf dem Server. Die Simulation läuft mit 30 Schritten pro Sekunde, Positionsnachrichten in Lobby und Laufmodi mit 15 Hz. Der Browser schickt Absichten. Antworten werden zur Abstimmung sichtbar, Rollen zur Auswertung. Im Versteckspiel filtert der Server für den Jäger verdeckte Positionen.
-- **shared.js** enthält Modus- und Kartenmetadaten, Hindernisse, Plattformpositionen und Arenaformeln. **world.js** erzeugt Katzen, Rig, Accessoires, Schauplätze und Animationen mit Three.js. Das Namensschild nutzt die animierte Kopfposition, Kameraprojektion und CSS-Abmessungen des Canvas. Renderauflösung und Schatten sind separat wählbar. Die Kartenbilder map0.jpg bis map8.jpg sind gerenderte Übersichten.
-- **ui.js**, **expansion.js**, **index.html**, **style.css** und **update.css** steuern die Menüs, Terminal, HUD, Touch-Steuerung und Tastatur. **locale.js** übersetzt Menüpunkte auf dem Client. Die Inhaltsauswahl erfolgt unabhängig davon auf dem Server. **voice.js** verbindet teilnehmende Browser über WebRTC, der Spielserver vermittelt Signale. Direkte Verbindungen können Netzwerkinformationen zwischen Teilnehmern offenlegen. Kein externer STUN- oder TURN-Dienst.
-- **party.js** beschreibt Vorlagen, Kategorien, Belohnungen und Freischaltungen. Die numerischen IDs verweisen auf Kategorie und Variante. Für Erweiterungen vorhandene IDs und Modusnummern beibehalten, damit ältere Profile kompatibel bleiben. **rules.js** begrenzt Eingaben, kontrolliert Besitz, zieht Kisteninhalte und plant Runden.
-- **deck.js** lädt terms.json und geo.json und erzeugt die spielbaren Karten in drei Sprachen. **anime.js** enthält die 50 Titel mit Aliasen und Hinweisen. content.js ist der frühere Katalog aus 0.2 und wird für die neue Auswahl nicht benötigt.
+- **server.js** betreibt HTTP, WebSockets, Profile, Lobby, Zeitsteuerung und Auswertung in einem Node-Prozess. Räume bleiben im Arbeitsspeicher. Genau eine Instanz je Spielwelt verwenden.
+- **words.json** enthält die deutschen Begriffe. Nur der Server liest sie. Die HTTP-Liste freigegebener Ressourcen enthält weder diese Datei noch die Datenbank. Die vom Host gewählte Kategorie wird auf gültige Einträge geprüft.
+- **shared.js** enthält gemeinsame Darstellungsdaten und die Intro-Dauer. Die Phasenfolge ist `lobby → intro → role → hint → discuss → vote → reveal → verdict → hint`. Ein Sieg führt zu `end`. Jede Phase erhält eine Sequenznummer, Startzeit und gegebenenfalls eine feste Frist. Bei einer Nachricht nach Fristablauf wechselt zuerst der Server die Phase.
+- Jeder Socket bekommt einen eigenen Zustand. Vor der Rollenverteilung fehlen private Begriffe. Das Wortfeld fehlt beim Impostor durchgehend. Die Validierung eigener Eingaben des Impostors hängt nicht vom geheimen Wort ab. Inhaltliche Hinweise und freiwillige Aussagen im Sprachchat kann der Server nicht geheim halten.
+- Für Hinweise und Stimmen werden Zug, Phase, Absender und Sequenz geprüft. Das Ziel muss bei Bestätigung aktiv sein. Die Wahl bleibt lokal, bis sie bestätigt wird. Die versiegelte Auswertung bleibt bei Austritten während der Animation erhalten.
+- **cloud.js** und **supabase.sql** behalten die bestehende Speicherung. Profile, Inventar, Login und bisherige Statistiken bleiben in derselben Struktur. Die Serverkonfiguration ist in der [Betriebsanleitung](README.md) beschrieben.
 
-## Runden und Verbindungen
+## Browser
 
-Von der Lobby geht es je nach Modus in die Eingabe, das Quiz oder die 3D-Runde. Auf die Eingabe folgen Abstimmung und eventuell ein letzter Rateversuch. Der Verrätermodus kann nach einer Abstimmung fortgesetzt werden. Das Ergebnis vergibt einmalig XP und eine Kiste. Serien gehen dann zur nächsten Runde oder zum Podium. Abgeschlossene Einzelrunden bleiben in den Profilstatistiken erhalten.
-
-Das Verbindungsprofil wird über ein zufälliges Sitzungstoken im Browser wiedererkannt. Der Client versucht bei einer Unterbrechung einen Wiederbeitritt. Ein getrennter Lobbyplatz bleibt bis zu 45 Sekunden reserviert. Der Host wechselt zur nächsten verbundenen Person. Räume sind flüchtig. Bei einem Serverneustart müssen die Spieler eine neue Lobby bilden.
-
-## Speicherung und Betrieb
-
-Node.js 22.13+ mit integriertem SQLite. Standardmäßig liegt party.db im Verzeichnis DATA_DIR oder data. profiles speichert Spielstände einschließlich Inventar und Sitzungstoken. accounts verknüpft Benutzernamen mit Spieler-IDs und individuellen Salzen sowie scrypt-Ableitungen (N = 131072, r = 8, p = 1). reports erfasst Absender, Ziel, Text und Zeitpunkt. Der Server prüft Herkunft von Browser-Verbindungen, Nachrichtenrate, Größen, Eingaben, Rollen und Berechtigungen. Das ersetzt keine unabhängige Sicherheitsprüfung.
-
-Bei konfiguriertem Supabase-Zugang initialisiert **cloud.js** einen SQLite-Arbeitsspeicher aus party_profiles. Geschrieben wird über die REST-Schnittstelle mit serverseitigen Zugangsdaten. Die Warteschlange fasst Änderungen je Profil zusammen und versucht fehlgeschlagene Schreibvorgänge erneut. SIGTERM löst das Leeren der Warteschlange aus. Es gibt keine automatische Migration, keine Mehrinstanz-Synchronisierung und keine dauerhafte Cloud-Speicherung der Meldungen. Bei Erreichbarkeitsproblemen beim Start wird der Dienst nicht mit leeren Ersatzprofilen gestartet.
-
-Vor einem breiten öffentlichen Betrieb bleiben Lasttests über das Internet, Prüfung der Zugriffsregeln, Backup und Wiederherstellung, Moderationsablauf, Löschkonzept und Kontowiederherstellung offen. Datenbanken, Tokens und Secret Keys vertraulich behandeln. Einrichtung und Tests stehen in [README.md](README.md) und [TESTS.md](TESTS.md).
+- **index.html**, **style.css** und **update.css** platzieren Bedienelemente vor einer fensterfüllenden 3D-Ansicht. Auf kleinen Bildschirmen können Listen innerhalb ihres eigenen Bereichs scrollen.
+- **ui.js** verbindet die WebSocket-Zustände mit Lobby, Uhr, Rollenkarte, Eingaben, Abstimmung und Finale. **expansion.js** integriert die Konten, sozialen Funktionen und die Sammlung. **locale.js** enthält bisherige Übersetzungen. Der neue Spielablauf und die Begriffe sind deutsch.
+- **world.js** erzeugt den Salon, Stühle, Tisch und die Figuren mit Three.js. Die Perspektive richtet sich nach dem Seitenverhältnis. Die Kamera interpoliert zwischen Tischansicht und Sitzplätzen. Ein Strahl von der Zeigerposition ermittelt die angeklickte Figur. Namensschilder haben denselben Auswahlpfad.
+- **noir.js** erzeugt Dreiteiler und Schuhe als eigene Geometrie an den Gelenken der Figur. Verdeckte Partien werden beim Anlegen ersetzt. **party.js** und **rules.js** führen den Anzug als dauerhaften Gegenstand 240 im Kleidungsslot 13. Er fällt nicht aus Kisten und wird neuen wie vorhandenen Profilen automatisch hinzugefügt.
+- **audio.js** erzeugt Musik und Effekte mit Web Audio. **voice.js** schaltet die Mikrofonspur nach freiwilliger Freigabe und Sprechphase. Die Browser senden Audio direkt per WebRTC. Es gibt keinen zentralen Sprachmischer und keinen TURN-Dienst.

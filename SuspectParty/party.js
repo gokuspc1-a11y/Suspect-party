@@ -1,69 +1,4 @@
-export const categories = [
-  "Gaming",
-  "Anime",
-  "Fußball",
-  "Filme",
-  "Essen",
-  "Memes",
-  "Gefühle",
-  "Menschen",
-  "Natur",
-  "Reisen",
-  "Freizeit",
-  "Dinge",
-  "Welt",
-];
-export const games = [0, 1, 2, 3, 4, 5, 6, 7, 9];
-export const classic = {
-  mode: 0,
-  map: 0,
-  duration: 45,
-  voting: 45,
-  capacity: 12,
-  speed: 100,
-  powers: true,
-  spies: 1,
-  language: 0,
-  difficulty: 0,
-  filter: false,
-  topics: [],
-  source: 0,
-  quiz: 0,
-  rounds: 3,
-  teams: false,
-  enabled: games,
-  order: [],
-};
-export const templates = {
-  Classic: { ...classic },
-  Hardcore: { ...classic, difficulty: 3, voting: 20, speed: 120, spies: 0 },
-  Chaos: { ...classic, mode: 8, speed: 140, spies: 0, rounds: 5 },
-  "Speed Party": { ...classic, mode: 8, duration: 20, voting: 15, speed: 125 },
-  Mystery: { ...classic, mode: 8, spies: 0, enabled: [0, 1, 2, 3, 4, 7] },
-  Custom: { ...classic, mode: 10 },
-};
-export const venues = [
-  ["Club Neon", "Tokyo", "🏮"],
-  ["Villa Nocturna", "Spuk", "🕯"],
-  ["Splash Bay", "Wasser", "🌊"],
-  ["Chaos High", "Schule", "📚"],
-  ["After Hours", "Mall", "🛍"],
-  ["Bambushain", "Dorf", "⛩"],
-];
-export const lobbySpots = [
-  ["Terminal", 0, -5.7, "terminal"],
-  ["Spiegel", -7, -4.7, "edit"],
-  ["Tanzfläche", 0, 0, "dance"],
-  ["Arcade", 7, -4.7, "arcade"],
-  ["Reaktion", 5, -4.7, "reaction"],
-  ["Sofa", -7, 4.7, "sit"],
-  ["Parkour", 5, 4.7, "jump"],
-];
-export const steps = [
-  [4.1, 4.7, 0.34],
-  [5.75, 4.7, 0.74],
-  [7.4, 4.7, 1.14],
-];
+const games = [0, 1, 2, 3, 4, 5, 6, 7, 9];
 export const rarity = [
   "Gewöhnlich",
   "Ungewöhnlich",
@@ -168,21 +103,30 @@ export const itemGroups = [
   ["Namensschild", "Rose|Strom|Gold|Violett|Jade|Flamme|Tinte|Eis|Neon|Wald"],
 ];
 export const items = itemGroups.flatMap(([group, names], slot) =>
-  names
-    .split("|")
-    .map((name, v) => ({
-      id: slot * 10 + v,
-      slot,
-      group,
-      v,
-      name,
-      color: tints[v],
-      tier: (v + slot) % 6,
-      anime:
-        [0, 3, 5, 12, 15, 19, 20, 23].includes(slot) &&
-        [3, 4, 6, 8].includes(v),
-    })),
+  names.split("|").map((name, v) => ({
+    id: slot * 10 + v,
+    slot,
+    group,
+    v,
+    name,
+    color: tints[v],
+    tier: (v + slot) % 6,
+    anime:
+      [0, 3, 5, 12, 15, 19, 20, 23].includes(slot) && [3, 4, 6, 8].includes(v),
+  })),
 );
+// Permanent gift, separate from the 240 stable drop IDs.
+export const tuxedo = 240;
+items.push({
+  id: tuxedo,
+  slot: 13,
+  group: itemGroups[13][0],
+  name: "Noir",
+  color: "#191c28",
+  free: true,
+});
+export const dropCount = (p) =>
+  p.inventory.filter((id) => !items[id]?.free).length;
 export const titles = [
   "Debüt",
   "Meisterlügner",
@@ -212,14 +156,14 @@ export function earned(p) {
     wins(6) >= 3,
     wins(5) >= 3,
     ...games.map((i) => wins(i) > 0),
-    p.inventory.length >= 10,
+    dropCount(p) >= 10,
     p.xp >= 1000,
   ];
   return titles.filter((_, i) => checks[i]);
 }
 export const defaults = () => ({
   gear: {},
-  inventory: [],
+  inventory: [tuxedo],
   chests: [0, 1, 2],
   wheel: [0, 1, 2, 3, 4, 0, 1, 2],
   outfits: [],

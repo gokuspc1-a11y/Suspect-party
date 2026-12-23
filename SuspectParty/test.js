@@ -1,165 +1,190 @@
+import { DatabaseSync } from "node:sqlite";
 import { spawn } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
-import { once } from "node:events";
 import WebSocket from "ws";
-const data = mkdtempSync(join(tmpdir(), "party-"));
-const proc = spawn(process.execPath, ["server.js"], {
-  env: {
-    ...process.env,
-    PARTY_SUPABASE_URL: "",
-    PARTY_SUPABASE_SECRET: "",
-    HOST: "127.0.0.1",
-    PORT: "34371",
-    DATA_DIR: data,
-  },
-  stdio: ["ignore", "pipe", "inherit"],
-});
-const wait = async (f) => {
-  for (let i = 0; i < 5000; i++) {
-    if (f()) return;
-    await new Promise((r) => setTimeout(r, 25));
-  }
-  throw Error("Timeout " + f);
-};
-async function client(token, resume) {
-  const s = new WebSocket("ws://127.0.0.1:34371");
-  s.do = (type, props) => s.send(JSON.stringify({ type, ...props }));
-  s.on("message", (raw) => Object.assign(s, JSON.parse(raw)));
-  await once(s, "open");
-  s.do("hello", { token, resume });
-  await wait(() => s.profile);
-  return s;
+
+import { items, tuxedo } from "./party.js";
+import { unpack } from "./rules.js";
+
+const dir = mkdtempSync(join(tmpdir(), "sp2-"));
+let server;
+async function start() {
+  server = spawn(process.execPath, ["server.js"], {
+    env: {
+      ...process.env,
+      PARTY_SUPABASE_URL: "",
+      PARTY_SUPABASE_SECRET: "",
+      HOST: "127.0.0.1",
+      PORT: "34745",
+      DATA_DIR: dir,
+    },
+    stdio: ["ignore", "pipe", "inherit"],
+  });
+  await once(server.stdout, "data");
 }
-try {
-  await once(proc.stdout, "data");
-  const team = await Promise.all([client(), client(), client()]);
-  const host = team[0];
-  host.do("create", { public: true });
+async function stop() {
+  server.kill();
+  await once(server, "exit");
+}
+async function wait(test) {
+  for (let i = 0; i < 2000; i++) {
+    if (test()) return;
+    await delay(30);
+  }
+  throw Error("Timeout " + test);
+}
+async function client(token, resume) {
+  const ws = new WebSocket("ws://127.0.0.1:34745");
+  const c = { ws, send: (type, o) => ws.send(JSON.stringify({ type, ...o })) };
+  ws.on("message", (raw) => Object.assign(c, JSON.parse(raw)));
+  await once(ws, "open");
+  c.send("hello", { token, resume });
+  await wait(() => c.profile);
+  return c;
+}
+const ready = () => new Promise((r) => setTimeout(r, 140));
+const words = JSON.parse(
+  (await import("node:fs")).readFileSync("words.json", "utf8"),
+);
+const terms = Object.values(words).flat();
+assert(terms.length >= 500);
+assert.equal(
+  new Set(terms.map((w) => w.trim().normalize("NFC").toLowerCase())).size,
+  terms.length,
+);
+async function match(size) {
+  const team = await Promise.all(Array.from({ length: size }, () => client()));
+  let host = team[0];
+  host.send("create");
   await wait(() => host.room);
   const code = host.room.code;
-  for (const s of team.slice(1)) s.do("join", { code });
-  await wait(() => host.room.players.length === 3);
-  for (const mode of [0, 1, 2, 3, 4, 5, 6, 8, 7]) {
-    host.do("config", { mode, map: mode % 3, duration: mode === 8 ? 15 : 30 });
-    await wait(() => team.every((s) => s.room?.mode === mode));
-    for (const s of team) s.do("ready");
-    await wait(() => host.room.players.every((p) => p.ready));
-    host.do("start");
-    await wait(() => team.every((s) => s.room.phase !== "lobby"));
-    if (mode === 8) {
-      const played = new Set();
-      for (let i = 1; i <= 3; i++) {
-        await wait(() =>
-          team.every(
-            (s) =>
-              s.room.round === i &&
-              ["write", "play", "quiz"].includes(s.room.phase),
-          ),
-        );
-        const g = host.room.game;
-        played.add(g);
-        if (g === 9) {
-          const { series } = await import("./anime.js");
-          const guesses = series.filter(
-            (c) => c.clues[0][0] === host.room.hints[0],
-          );
-          if (guesses.length === 1)
-            team.forEach((s) => s.do("quiz", { text: guesses[0].names[0] }));
-        } else if (g < 5) {
-          for (const s of team) s.do("answer", { text: "4" });
-          await wait(() => team.every((s) => s.room.phase === "vote"));
-          team.forEach((s, j) =>
-            s.do("vote", { id: team[(j + 1) % 3].profile.id }),
-          );
-        } else if (g === 5) for (const s of team) s.do("move", { x: 1, z: 0 });
-        await wait(() => host.room.phase === "result");
-        console.log("Roulette", i, g);
+  host.send("category", { value: "Essen" });
+  host.send("start");
+  await wait(() => host.error);
+  assert.equal(host.room.phase, "lobby");
+  host.send("edit", { gear: { 13: tuxedo } });
+  team.slice(1).forEach((c) => c.send("join", { code }));
+  await wait(() => team.every((c) => c.room?.players.length === size));
+  team.forEach((c) => c.send("ready"));
+  await wait(() => host.room.players.every((p) => p.ready));
+  host.send("start");
+  const all = (phase) => wait(() => team.every((c) => c.room?.phase === phase));
+  await all("intro");
+  assert(team.every((c) => !c.room.word && !c.room.role));
+  assert(team.every((c) => c.room.players[0].gear[13] === tuxedo));
+  await all("role");
+  const spy = team.filter((c) => c.room.role === "Impostor");
+  assert.equal(spy.length, 1);
+  const crew = team.filter((c) => c !== spy[0]);
+  const word = crew[0].room.word;
+  assert(crew.every((c) => c.room.word === word));
+  assert(words.Essen.includes(word) && spy[0].room.category === "Essen");
+  const spyID = spy[0].profile.id;
+  const check = () =>
+    assert(!("word" in team.find((c) => c.profile.id === spyID).room));
+  check();
+  console.log(size, "private roles and synchronised intro OK");
+  for (let round = 1; round <= (size === 12 ? 1 : 2); round++) {
+    await all("hint");
+    const order = new Set();
+    for (let n = 0; n < size; n++) {
+      const { turn, seq } = host.room;
+      const c = team.find((c) => c.profile.id === turn);
+      assert(!order.has(turn));
+      order.add(turn);
+      if (!n) {
+        team.find((q) => q !== c).send("hint", { seq, text: "Fremd" });
+        c.send("hint", { seq, text: "zwei Worte" });
+        await ready();
+        assert.equal(host.room.clues.length, 0);
       }
-      await wait(() => host.room.phase === "podium");
-      assert.equal(played.size, 3);
-      await wait(() => team.every((s) => s.room.phase === "lobby"));
-      continue;
+      c.send("hint", { seq, text: "Abend" });
+      c.send("hint", { seq, text: "Doppelt" });
+      await wait(() => team.every((c) => c.room.seq > seq));
+      assert.equal(host.room.clues.length, n + 1);
+      check();
     }
-    for (const s of team) {
-      assert.equal(s.room.spies, null);
-      assert.equal(s.room.question, null);
+    await all("discuss");
+    assert.equal(host.room.until - host.room.since, 30000);
+    if (size === 6 && round === 1) {
+      const id = host.profile.id,
+        token = host.token;
+      host.ws.close();
+      await wait(() => team[1].room.host !== id);
+      team[0] = await client(token, code);
+      await wait(() => team[0].room?.phase === "discuss");
+      host = team.find((c) => c.profile.id === team[1].room.host);
+      assert.equal(team[0].profile.id, id);
+      console.log("reconnect + host change OK");
     }
-    if (mode === 5 || mode === 6) {
-      if (mode === 5) {
-        team[0].do("move", { x: 1, z: 1 });
-        team[1].do("move", { x: -1, z: -1 });
+    host.send("chat", { text: "Was meint ihr?" });
+    await wait(() => team.every((c) => c.room.chat.length));
+    await all("vote");
+    const seq = host.room.seq,
+      target = size === 3 && round === 2 ? crew[0].profile.id : spyID;
+    const choice = (c, i) =>
+      round === 1 && size === 3
+        ? "skip"
+        : round === 1 && size === 6
+          ? team[(i + 1) % size].profile.id
+          : c.profile.id === target
+            ? "skip"
+            : target;
+    host.send("vote", { seq, id: host.profile.id });
+    host.send("vote", { seq: seq - 1, id: "skip" });
+    await ready();
+    assert(!host.room.players.some((p) => p.voted));
+    for (let i = 0; i < size; i++) {
+      const c = team[i];
+      c.send("vote", { seq, id: choice(c, i) });
+      c.send("vote", { seq, id: "skip" });
+      if (!i) {
+        await wait(() => host.room.players.some((p) => p.voted));
+        assert(!("votes" in host.room));
+        assert(host.room.players.every((p) => !("vote" in p)));
+      }
+    }
+    await all("reveal");
+    assert.equal(host.room.votes.length, size);
+    team.forEach((c, i) =>
+      assert.equal(
+        host.room.votes.find((v) => v.from === c.profile.id).to,
+        choice(c, i),
+      ),
+    );
+    if (round === 1 && size !== 12) {
+      await all("verdict");
+      assert.equal(host.room.reason, size === 3 ? "skip" : "tie");
+      assert(!host.room.players.some((p) => p.out));
+      console.log(size, "skip / tie OK");
+    } else {
+      await all("end");
+      check();
+      assert.equal(host.room.winner, size === 3 ? "Impostor" : "Zivilisten");
+      assert(team.every((c) => c.profile.chests.length === 4));
+      console.log(size, "winner", host.room.winner);
+      if (size === 3) {
+        host.send("again");
+        await all("role");
+        assert.notEqual(team.find((c) => c.room.word).room.word, word);
+        console.log("rematch + no repeat OK");
       } else {
-        const hunter = team.find((s) => s.room.prompt.startsWith("Jäger"));
-        await wait(() => hunter.poses.length === 1);
-        hunter.do("move", { x: 1, z: 0 });
-        const x = hunter.poses[0][1];
-        await new Promise((r) => setTimeout(r, 300));
-        assert.equal(hunter.poses[0][1], x);
-        hunter.do("move", { x: 0, z: 0 });
+        host.send("lobby");
+        await all("lobby");
+        assert(team.every((c) => !c.room.word));
       }
-      await wait(() => host.room.phase === "result");
-      assert.equal(host.profile.stats[mode].games, 1);
-      console.log("OK", mode);
-      await wait(() => team.every((s) => s.room.phase === "lobby"));
-      continue;
     }
-    if (mode === 7) {
-      const spy = team.find((s) => s.room.prompt.startsWith("Verräter"));
-      const crew = team.find((s) => s !== spy);
-      crew.do("kill");
-      crew.do("jam");
-      crew.do("use");
-      await new Promise((r) => setTimeout(r, 200));
-      assert(!host.room.jam && !host.room.tasks.length);
-      spy.do("jump");
-      await wait(() => host.poses.some((p) => p[3] > 0));
-      break;
-    }
-    host.do("answer", { text: "7" });
-    await wait(() => host.room.submitted);
-    assert(team[1].room.players.every((p) => !p.answer));
-    for (const s of team.slice(1)) s.do("answer", { text: "4" });
-    await wait(() => team.every((s) => s.room.phase === "vote"));
-    const target =
-      mode === 0
-        ? team.find((s) => s.room.prompt.startsWith("Du bluffst"))
-        : host;
-    for (const s of team)
-      s.do("vote", {
-        id: (s === target ? team.find((t) => t !== s) : target).profile.id,
-      });
-    if (mode === 0) {
-      await wait(() => target.room.phase === "guess");
-      target.do("guess", { text: team.find((s) => s !== target).room.prompt });
-    }
-    await wait(() => team.every((s) => s.room.phase === "result"));
-    assert.equal(host.profile.stats[mode].games, 1);
-    if (mode === 0) assert.deepEqual(host.room.winners, [target.profile.id]);
-    console.log("OK", mode);
-    await wait(() => team.every((s) => s.room.phase === "lobby"));
   }
-  host.close();
-  await once(host, "close");
-  await wait(() => team[1].room.host !== host.profile.id);
-  const back = await client(host.token, code);
-  await wait(() => back.room?.phase === "play");
-  assert.equal(back.profile.id, host.profile.id);
-  console.log("OK host migration, reconnect, role checks");
-  const extra = await Promise.all(Array.from({ length: 9 }, () => client()));
-  extra.forEach((s) => s.do("join", { code }));
-  await wait(() => back.room.players.length === 12);
-  let frames = 0;
-  back.on("message", (raw) => {
-    if (JSON.parse(raw).poses) frames++;
-  });
-  await new Promise((r) => setTimeout(r, 3000));
-  console.log("12 clients, frames/s", frames / 3);
-  assert(frames >= 30);
+}
+try {
+  await start();
+  await Promise.all([3, 6, 12].map(match));
 } finally {
-  proc.kill();
-  await once(proc, "exit");
-  rmSync(data, { recursive: true, force: true });
+  await stop();
+  rmSync(dir, { recursive: true, force: true });
 }

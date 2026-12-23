@@ -20,7 +20,8 @@ export function voiceChat(send, notice, muted) {
     const pc = new RTCPeerConnection({ iceServers: [] });
     const audio = document.createElement("audio");
     audio.autoplay = true;
-    audio.muted = muted.has(id);
+    audio.muted =
+      muted.has(id) || !room.players.find((q) => q.id === id)?.speaking;
     document.body.append(audio);
     const peer = { pc, audio, pending: [] };
     peers.set(id, peer);
@@ -46,9 +47,13 @@ export function voiceChat(send, notice, muted) {
     self = id;
     if (!room) return stop();
     if (!stream) return;
+    for (const track of stream.getAudioTracks())
+      track.enabled = !!room.players.find((q) => q.id === self)?.speaking;
     for (const [id, p] of peers) {
       if (!allowed(id)) stopPeer(id);
-      else p.audio.muted = muted.has(id);
+      else
+        p.audio.muted =
+          muted.has(id) || !room.players.find((q) => q.id === id)?.speaking;
     }
     if (!allowed(self)) return;
     for (const other of room.players) {

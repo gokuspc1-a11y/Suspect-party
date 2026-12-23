@@ -1,22 +1,9 @@
-import {
-  modes,
-  maps,
-  colors,
-  cosmetics,
-  defaultLook,
-  padNames,
-} from "./shared.js";
-import {
-  preview,
-  quality,
-  update,
-  snapshot,
-  groove,
-  nearestSpot,
-} from "./world.js";
+import { colors, cosmetics, defaultLook } from "./shared.js";
+import { preview, quality, update, groove, elapsed, shot } from "./world.js";
+import { mix, unlock, cue } from "./audio.js";
 import { voiceChat } from "./voice.js";
 import { mount } from "./expansion.js";
-import { items, boxes } from "./party.js";
+import { items, boxes, tuxedo } from "./party.js";
 import { language, tr } from "./locale.js";
 
 const $ = (id) => document.getElementById(id);
@@ -85,6 +72,7 @@ let ws,
   screen = "",
   mode = 0,
   draft,
+  draftGear,
   invite,
   toastTimer,
   duplicate = false,
@@ -97,35 +85,10 @@ let ws,
 const params = new URLSearchParams(location.search);
 let resume = params.get("room") || sessionStorage.room;
 let guest = sessionStorage.getItem("guest");
-let tune = storage.tune === "yes",
-  beatIndex = 0;
-const bass = [
-  147, 0, 220, 294, 0, 220, 165, 0, 131, 0, 196, 262, 0, 196, 165, 196,
-];
-setInterval(() => {
-  if (!tune || !context || document.hidden || (room && room.phase !== "lobby"))
-    return;
-  const f = bass[beatIndex++ % bass.length];
-  if (f) beep(f, 0.29, 0, 0.32);
-  if (beatIndex % 4 === 1) beep(f * 4, 0.31, 0.13, 0.11);
-}, 230);
+let tune = storage.tune !== "no";
 const send = (type, props = {}) => {
   if (ws?.readyState === 1) ws.send(JSON.stringify({ type, ...props }));
 };
-function beep(f = 550, length = 0.12, delay = 0, level = 1) {
-  if (!context || !sound) return;
-  const osc = context.createOscillator(),
-    gain = context.createGain(),
-    now = context.currentTime + delay;
-  osc.type = "sine";
-  osc.frequency.value = f;
-  osc.connect(gain);
-  gain.connect(context.destination);
-  gain.gain.setValueAtTime(sound * sound * 0.24 * level, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
-  osc.start(now);
-  osc.stop(now + length);
-}
 function notice(msg) {
   $("notice").textContent = msg;
   $("notice").hidden = false;
@@ -144,18 +107,14 @@ const extras = mount({
   screen: () => screen,
   editor,
   stats,
-  pickMode: (i) => {
-    mode = i;
-    create();
-  },
-  refresh: () => {
-    lastChat = "";
-    drawRoom();
-  },
+  refresh: () => drawRoom(),
 });
 const voice = voiceChat(send, notice, extras.muted);
 $("voice").onclick = voice.toggle;
-$("fold").onclick = () => $("room").classList.toggle("fold");
+$("fold").onclick = () => {
+  const folded = $("room").classList.toggle("fold");
+  $("fold").setAttribute("aria-expanded", !folded);
+};
 function drawProfile() {
   $("avatar").textContent = items[profile.gear[22]]?.name || "★";
   document.querySelector(".user").style.background =
@@ -179,13 +138,14 @@ function connect() {
   ws.onclose = () => {
     voice.stop();
     if (!duplicate) {
+      $("status").classList.add("offline");
       $("status").textContent = "Verbindung wird wiederhergestellt …";
       setTimeout(connect, 1250);
     }
   };
   ws.onmessage = (e) => {
     const m = JSON.parse(e.data);
-    if (m.imported != null) notice(m.imported + " Figuren importiert");
+
     if (m.drop != null) extras.drop(m.drop);
     if (m.authenticated) {
       close();
@@ -220,7 +180,15 @@ function connect() {
     }
     if (m.error) {
       notice(m.error);
-      if (m.error === "Raum nicht gefunden") {
+      if (
+        resume &&
+        [
+          "Raum nicht gefunden",
+          "Die Partie läuft bereits",
+          "Platz nicht verfügbar",
+          "Raum voll",
+        ].includes(m.error)
+      ) {
         resume = null;
         sessionStorage.removeItem("room");
         exitRoom();
@@ -241,21 +209,15 @@ function connect() {
           .map((q) =>
             btn(
               "enter",
-              esc(q.name) +
-                " · " +
-                modes[q.mode][0] +
-                " · " +
-                q.count +
-                "/" +
-                q.capacity,
+              esc(q.name) + " · " + q.count + "/12",
               "",
-              q.code,
+              "" + q.code,
             ),
           )
-          .join("") ||
-        "<small>Gerade ist keine öffentliche Lobby frei.</small>";
+          .join("") || "<small>Keine öffentliche Lobby verfügbar.</small>";
     if (m.room) {
       if (!room) {
+        $("room").classList.toggle("fold", innerWidth / innerHeight < 1.09);
         close();
         history.replaceState(null, "", location.pathname);
       }
@@ -263,14 +225,6 @@ function connect() {
       room = m.room;
       resume = sessionStorage.room = room.code;
       drawRoom();
-    }
-    if (m.poses) {
-      snapshot(m);
-      if (room?.phase === "lobby") {
-        const spot = nearestSpot();
-        $("interact").hidden = !spot;
-        if (spot) $("interact").textContent = "E · " + spot[0];
-      } else $("interact").hidden = true;
     }
     if (m.left) exitRoom();
   };
@@ -283,8 +237,12 @@ function exitRoom() {
   history.replaceState(null, "", location.pathname);
   $("room").hidden = true;
   $("menu").hidden = false;
+  $("fade").style.opacity = 0;
   lastPanel = lastPhase = lastChat = "";
-  $("messages").replaceChildren();
+  $("hud").innerHTML = "";
+  $("hud").dataset.markup = "";
+  phaseKey = "";
+  mix("home");
   update(null);
   drawProfile();
   close();
@@ -301,7 +259,7 @@ function close() {
 function panel(title, content, kind = "") {
   $("panel").className = "";
   screen = kind;
-  release();
+
   $("overlay").hidden = false;
   $("overlay").className = kind === "edit" ? "editor" : "";
   $("panel").innerHTML =
@@ -310,10 +268,30 @@ function panel(title, content, kind = "") {
     content +
     "</div>";
 }
+function suitButton() {
+  const on = draftGear[13] === tuxedo;
+  const label = [
+    "Schwarzer Dreiteiler",
+    "Black three-piece suit",
+    "Traje negro de tres piezas",
+  ][language];
+  return (
+    '<button type="button" class="noir" data-a="noir" aria-pressed="' +
+    on +
+    '"><svg viewBox="0 0 42 44" width="38" height="40" aria-hidden="true"><path fill="#eeeef8" d="M12 3h18L21 33Z"/><path fill="#10111e" d="M17 5h8l-2 5 2 12-4 9-4-9 2-12Z"/><path fill="#303345" stroke="#adaece" d="M2 41V10l10-6 9 25 9-25 10 6v31L21 38Z"/><path fill="#686c86" d="M12 3l9 26L8 14l4-2-5-2ZM30 3l-9 26 13-15-4-2 5-2Z"/><circle fill="#eec580" cx="21" cy="33" r="1.7"/></svg><span>Noir<small>' +
+    label +
+    "</small></span><b>" +
+    (on
+      ? "✓ " + ["Angelegt", "On", "Puesto"][language]
+      : ["Gratis", "Free", "Gratis"][language]) +
+    "</b></button>"
+  );
+}
 function editor() {
   panel(
     "Umkleide",
-    '<button data-v="catalog">✦ Inventar · ' +
+    suitButton() +
+      '<button data-v="catalog">✦ Inventar · ' +
       profile.inventory.length +
       " / " +
       items.length +
@@ -383,69 +361,50 @@ function friends() {
     "friends",
   );
 }
+let selected = "",
+  phaseKey = "",
+  lastCue = "",
+  lastTick = "",
+  lastIntro = "",
+  privatelyShown = false;
+const find = (id) => room?.players.find((q) => q.id === id);
+const playerName = (id) => esc(find(id)?.name || "–");
+const mine = () => find(profile.id);
+const owns = () => room.host === profile.id;
+const hud = $("hud");
+function pick(id) {
+  if (
+    room?.phase !== "vote" ||
+    mine().voted ||
+    mine().out ||
+    !find(id) ||
+    find(id).out ||
+    id === profile.id
+  )
+    return;
+  selected = id;
+  cue("mark");
+  drawRoom();
+}
 function stats() {
-  const games = Object.values(profile.stats).reduce((n, s) => n + s.games, 0);
-  const wins = Object.values(profile.stats).reduce((n, s) => n + s.wins, 0);
+  const stat = profile.stats[0] || {};
   panel(
-    "Statistiken",
-    '<div class="pair"><button data-v="account">Konto</button><button data-v="titles">Titel</button></div><h2>' +
+    "Profil",
+    "<h2>" +
       esc(profile.name) +
-      " · " +
-      profile.xp +
-      ' XP</h2><progress max="100" value="' +
-      (profile.xp % 100) +
-      '"></progress><p>' +
-      games +
-      " Spiele · " +
-      wins +
-      " Siege</p>" +
-      modes
-        .slice(0, 10)
-        .map(([v], i) =>
-          row(
-            v,
-            (profile.stats[i]?.wins || 0) +
-              " / " +
-              (profile.stats[i]?.games || 0) +
-              " gewonnen",
-          ),
-        )
-        .join("") +
-      "<h3>Erfolge</h3>" +
-      [
-        [games, "Premiere · Eine Partie spielen"],
-        [wins, "Glückskatze · Erster Sieg"],
-        [
-          Object.keys(profile.stats).length >= 5,
-          "Allrounder · Fünf Modi spielen",
-        ],
-        [profile.xp >= 100, "Königskostüm · 100 XP"],
-        [profile.xp >= 250, "Kosmoskostüm · 250 XP"],
-      ]
-        .map(
-          ([yes, v]) =>
-            '<span class="' +
-            (yes ? "ok" : "small") +
-            '">' +
-            (yes ? "★ " : "☆ ") +
-            v +
-            "</span>",
-        )
-        .join(""),
+      "</h2>" +
+      row("Erfahrung", profile.xp + " XP") +
+      row("Partien", stat.games || 0) +
+      row("Siege", stat.wins || 0) +
+      '<button data-v="titles">Titel auswählen</button>' +
+      btn("edit", "Umkleide"),
   );
 }
 function play() {
   panel(
-    "Spielen",
-    '<div class="pair">' +
-      btn("create", "Lobby erstellen", "primary") +
-      btn("join", "Code eingeben") +
-      "</div>" +
-      row(
-        "<h3>Öffentliche Lobbys</h3>",
-        btn("refresh", "Aktualisieren", "compact"),
-      ) +
-      '<div class="list" id="rooms"></div>',
+    "Öffentliche Lobbys",
+    '<div class="list" id="rooms">Suche …</div>' +
+      btn("refresh", "Aktualisieren"),
     "play",
   );
   send("list");
@@ -453,13 +412,310 @@ function play() {
 function create() {
   panel(
     "Lobby erstellen",
-    "<h2>" +
-      tr(modes[mode][0]) +
-      '</h2><label class="toggle"><span>Öffentlich</span><input id="access" type="checkbox"></label>' +
-      "<small>3–12 Spieler · Weitere Regeln in der Lobby</small>" +
+    '<label class="toggle">Öffentlich sichtbar<input id="access" type="checkbox"></label><small>3–12 Spieler · Ein Impostor · Ein geheimes Wort</small>' +
       btn("new", "Lobby öffnen", "primary"),
   );
 }
+function roster() {
+  const r = room;
+  const ready = r.players.filter((p) => p.ready && p.online).length;
+
+  return (
+    '<aside class="lobby glass"><small class="caps">Raumcode</small><div class="row"><strong class="code">' +
+    r.code +
+    "</strong>" +
+    btn("copy", "Link kopieren", "minor") +
+    "</div>" +
+    '<div class="row"><b>Kategorie</b>' +
+    (owns() ? btn("categories", esc(r.topic) + "　⌄", "minor") : esc(r.topic)) +
+    "</div>" +
+    '<div class="row"><small>' +
+    ready +
+    " / " +
+    r.players.length +
+    " bereit</small><small>" +
+    r.players.length +
+    " / 12 Plätze</small></div>" +
+    '<div class="roster">' +
+    r.players
+      .map(
+        (q) =>
+          '<div class="row"><span class="player"><i style="background:' +
+          colors[q.look[0]] +
+          '"></i>' +
+          esc(q.name) +
+          (q.id === r.host ? ' <b title="Host">♛</b>' : "") +
+          "</span>" +
+          (!q.online
+            ? "offline"
+            : q.ready
+              ? '<b class="ready">✓</b>'
+              : "<small>…</small>") +
+          "</div>",
+      )
+      .join("") +
+    "</div>" +
+    '<div class="pair">' +
+    btn("edit", "Umkleide") +
+    '<button data-v="wheel">Emotes</button></div><div class="pair">' +
+    btn("friends", "Freunde") +
+    btn("manage", "Spieler") +
+    "</div></aside>" +
+    '<div class="dock glass">' +
+    btn(
+      "ready",
+      mine().ready ? "✓ Bereit" : "Bereit",
+      mine().ready ? "" : "primary",
+    ) +
+    (owns()
+      ? '<button data-a="start" ' +
+        (ready === r.players.length && ready >= 3
+          ? 'class="primary"'
+          : "disabled") +
+        ">" +
+        (r.players.length < 3 ? "Ab 3 Spielern" : "Spiel starten") +
+        "</button>"
+      : "") +
+    "</div>"
+  );
+}
+function secret() {
+  return (
+    '<div class="identity ' +
+    (room.role === "Impostor" ? "red" : "") +
+    '"><small class="caps">Nur für dich</small><div class="seal">' +
+    (room.role === "Impostor" ? "♠" : "♢") +
+    "</div><h1>" +
+    room.role +
+    "</h1><p>" +
+    esc(room.category) +
+    "</p><strong>" +
+    esc(room.word || "Du kennst nur die Kategorie.") +
+    "</strong></div>"
+  );
+}
+const hints = () =>
+  '<aside class="clues glass"><small class="caps">Hinweise</small>' +
+  room.clues
+    .map(
+      (c) =>
+        '<div class="row"><span>' +
+        playerName(c.id) +
+        "</span><b>" +
+        esc(c.text || "–") +
+        "</b></div>",
+    )
+    .join("") +
+  "</aside>";
+function drawRoom() {
+  const r = room;
+  if (!r) return;
+  const key = r.code + "-" + r.seq,
+    changed = key !== phaseKey;
+  const p = mine(),
+    name = r.phase;
+  if (changed) {
+    phaseKey = key;
+    selected = "";
+    lastCue = "";
+    privatelyShown = false;
+    if (screen) close();
+    mix(name);
+    cue(
+      name === "role" && r.role === "Impostor"
+        ? "Impostor"
+        : name === "end"
+          ? r.winner
+          : name,
+    );
+  }
+  $("menu").hidden = true;
+  $("room").hidden = false;
+  $("room").dataset.phase = name;
+  $("fold").setAttribute(
+    "aria-expanded",
+    !$("room").classList.contains("fold"),
+  );
+  $("fold").hidden = name !== "lobby";
+  $("tools").hidden = ["role", "intro", "verdict", "reveal"].includes(name);
+  $("voice").textContent = p.voice
+    ? p.speaking
+      ? "Mic · An"
+      : "Mic · Pause"
+    : "Mic · Aus";
+  voice.sync(r, p.id);
+  update(r, p.id, selected, pick);
+  const top = (title) =>
+    '<div class="phase glass"><small>RUNDE ' +
+    r.round +
+    "</small><b>" +
+    title +
+    '</b><strong id="timer"></strong></div>';
+  let html = "";
+  if (name === "lobby") html = roster();
+  if (name === "intro")
+    html = '<div class="intro"><div id="caption"></div></div>';
+  if (name === "role") html = '<div class="veil">' + secret() + "</div>";
+  if (name === "hint") {
+    const turn = r.turn === p.id;
+    html =
+      top(turn ? "Dein Hinweis" : "Hinweis") +
+      '<div class="starName"><small class="caps">' +
+      esc(r.category) +
+      "</small><h2>" +
+      playerName(r.turn) +
+      "</h2></div>" +
+      (turn
+        ? '<form class="dock glass" id="hint"><input maxlength="32" autocomplete="off" placeholder="Ein Wort" required><button class="primary">Senden</button></form>'
+        : '<div class="dock glass">' +
+          (p.out ? "Du schaust zu" : "Warte auf den Hinweis …") +
+          "</div>") +
+      (r.clues.length ? hints() : "");
+  }
+  if (name === "discuss")
+    html =
+      top("Diskussion") +
+      hints() +
+      '<section class="conversation glass"><div id="messages"></div>' +
+      (p.out
+        ? "<small>Du schaust zu</small>"
+        : '<form id="chat"><input placeholder="Diskutieren …" maxlength="150" autocomplete="off" required><button aria-label="Senden">➤</button></form>') +
+      "</section>";
+  if (name === "vote")
+    html =
+      top("Abstimmung") +
+      hints() +
+      '<div class="dock glass">' +
+      (p.out
+        ? "Du schaust zu"
+        : p.voted
+          ? "✓ Stimme abgegeben"
+          : (selected
+              ? "<strong>" +
+                playerName(selected) +
+                "</strong>" +
+                btn("confirmVote", "Bestätigen", "primary")
+              : "<span>Figur wählen</span>") +
+            btn("skipVote", "Überspringen")) +
+      "</div>";
+  if (["hint", "discuss", "vote"].includes(name))
+    html += '<button class="peek" data-a="peek">Meine Rolle</button>';
+  if (name === "reveal")
+    html =
+      '<aside class="clues glass" id="ballots"></aside><div class="dock glass" id="reveal">Die Stimmen</div>';
+  if (name === "verdict")
+    html =
+      '<div class="dock glass outcome"><small class="caps">' +
+      (r.removed
+        ? "Zivilist"
+        : r.reason === "tie"
+          ? "Gleichstand"
+          : "Übersprungen") +
+      "</small><h2>" +
+      (r.removed
+        ? playerName(r.removed) + " scheidet aus"
+        : "Alle bleiben am Tisch") +
+      "</h2></div>";
+  if (name === "end")
+    html =
+      '<div class="winner ' +
+      (r.winner === "Impostor" ? "red" : "") +
+      '"><small class="caps">Partie beendet</small><h1>' +
+      r.winner +
+      (r.winner === "Impostor" ? " gewinnt" : " gewinnen") +
+      "</h1>" +
+      (r.removed && r.removed !== r.impostor
+        ? "<p>" + playerName(r.removed) + " · Zivilist</p>"
+        : "") +
+      '</div><div class="dock glass outcome"><span>Impostor　<b>' +
+      playerName(r.impostor) +
+      "</b>" +
+      (p.reward != null ? "　·　" + boxes[p.reward] + "-Kiste" : "") +
+      "</span>" +
+      (owns()
+        ? '<div class="pair">' +
+          btn("again", "Revanche", "primary") +
+          btn("lobby", "Zur Lobby") +
+          "</div>"
+        : "<small>Der Host entscheidet über die Revanche.</small>") +
+      "</div>";
+  const input = hud.querySelector("input"),
+    draftText = changed ? "" : input?.value,
+    focus = input && input === document.activeElement;
+  const scroll = hud.querySelector(".roster")?.scrollTop || 0;
+  if (hud.dataset.markup !== html || changed) {
+    hud.innerHTML = html;
+    hud.dataset.markup = html;
+    const next = hud.querySelector("input");
+    if (next && draftText) next.value = draftText;
+    if (
+      next &&
+      (focus ||
+        (changed && name === "hint" && !matchMedia("(pointer:coarse)").matches))
+    )
+      next.focus({ preventScroll: true });
+    if (hud.querySelector(".roster"))
+      hud.querySelector(".roster").scrollTop = scroll;
+  }
+  if (name === "discuss") {
+    const m = $("messages");
+    m.innerHTML = r.chat
+      .map(([n, t]) => "<p><b>" + esc(n) + "</b> " + esc(t) + "</p>")
+      .join("");
+    m.scrollTop = m.scrollHeight;
+  }
+  timeline();
+}
+function timeline() {
+  if (!room) return;
+  const ms = elapsed(),
+    info = shot();
+  const remaining = Math.max(
+    0,
+    Math.ceil((room.until - room.since - ms) / 1000),
+  );
+  if ($("timer")) {
+    $("timer").textContent = remaining + " s";
+    if (remaining > 0 && remaining <= 5 && lastTick !== phaseKey + remaining) {
+      cue("tick");
+      lastTick = phaseKey + remaining;
+    }
+  }
+  $("fade").style.opacity = info.fade || 0;
+  if (room.phase === "intro") {
+    const id = info.focus;
+    const value = id
+      ? '<small class="caps">Am Tisch</small><h1>' + playerName(id) + "</h1>"
+      : info.end
+        ? '<small class="caps">Suspect Party</small><h1>Das Spiel beginnt</h1>'
+        : "";
+    if (value !== lastIntro) {
+      $("caption").innerHTML = value;
+      lastIntro = value;
+    }
+  }
+  if (room.phase === "reveal") {
+    const b = info.vote;
+    if (b && lastCue !== b.from) {
+      lastCue = b.from;
+      cue("beam");
+      const line = (v) =>
+        playerName(v.from) +
+        "　→　" +
+        (v.to === "skip" ? "Enthaltung" : playerName(v.to));
+      $("reveal").innerHTML = line(b);
+      $("ballots").innerHTML = room.votes
+        .slice(0, room.votes.indexOf(b) + 1)
+        .map((v) => "<p>" + line(v) + "</p>")
+        .join("");
+      $("ballots").scrollTop = $("ballots").scrollHeight;
+    }
+  }
+  if (room.phase === "end") hud.classList.toggle("finale", ms > 3000);
+  else hud.classList.remove("finale");
+}
+setInterval(timeline, 60);
+
 function doAction(a, id) {
   switch (a) {
     case "close":
@@ -469,10 +725,7 @@ function doAction(a, id) {
     case "create":
       return create();
     case "new":
-      return send("create", {
-        mode,
-        public: $("access").checked,
-      });
+      return send("create", { public: $("access").checked });
     case "refresh":
       return send("list");
     case "enter":
@@ -482,15 +735,26 @@ function doAction(a, id) {
     case "join":
       panel(
         "Lobby beitreten",
-        '<form id="joinForm"><input required minlength="6" maxlength="6" placeholder="Raumcode" class="code"><button class="primary">Beitreten</button></form><label><input id="watch" type="checkbox" style="width:auto"> Als Zuschauer</label>',
+        '<form id="joinForm"><input required maxlength="6" minlength="6" placeholder="Raumcode" class="code" autocomplete="off"><button class="primary">Beitreten</button></form>',
       );
       $("joinForm").firstChild.focus();
       return;
     case "edit":
       draft = [...profile.look];
+      draftGear = { ...profile.gear };
+      preview(draft, draftGear);
       return editor();
+    case "noir":
+      if (draftGear[13] === tuxedo) {
+        if (profile.gear[13] != null && profile.gear[13] !== tuxedo)
+          draftGear[13] = profile.gear[13];
+        else delete draftGear[13];
+      } else draftGear[13] = tuxedo;
+      document.querySelector('[data-a="noir"]').outerHTML = suitButton();
+      preview(draft, draftGear);
+      return;
     case "save":
-      send("edit", { look: draft, name: $("nick").value });
+      send("edit", { look: draft, gear: draftGear, name: $("nick").value });
       return close();
     case "dance":
       groove();
@@ -500,7 +764,7 @@ function doAction(a, id) {
       document
         .querySelectorAll(".swatch")
         .forEach((el, i) => el.classList.toggle("active", i === +id));
-      return preview(draft, profile.gear);
+      return preview(draft, draftGear);
     case "stats":
       return stats();
     case "friends":
@@ -508,7 +772,47 @@ function doAction(a, id) {
       return send("profile");
     case "friend":
     case "invite":
-    case "vote":
+    case "transfer":
+      send(a, { id });
+      return close();
+    case "categories":
+      return panel(
+        "Kategorie",
+        '<div class="grid">' +
+          ["Alle", ...Object.keys(profile.totals)]
+            .map((t) =>
+              btn("topic", esc(t), room.topic === t ? "primary" : "", t),
+            )
+            .join("") +
+          "</div>",
+      );
+    case "topic":
+      send("category", { value: id });
+      return close();
+    case "manage":
+      return panel(
+        "Spieler",
+        room.players
+          .map((q) =>
+            row(
+              esc(q.name),
+              owns() && q.id !== profile.id && q.online
+                ? btn("transfer", "Host übergeben", "", q.id)
+                : q.id === room.host
+                  ? "♛"
+                  : "",
+            ),
+          )
+          .join("") + '<button data-v="social">Stummschalten & melden</button>',
+      );
+    case "peek":
+      return panel("Meine Rolle", secret());
+    case "confirmVote":
+    case "skipVote":
+      return send("vote", {
+        seq: room.seq,
+        id: a === "skipVote" ? "skip" : selected,
+      });
       return send(a, { id });
     case "settings":
       panel(
@@ -529,14 +833,9 @@ function doAction(a, id) {
           sound +
           '"></label><label>Musik' +
           select("tune", ["Aus", "An"], +tune) +
-          "</label><small>WASD · Leertaste · E · G Emotes · T Tanz · Enter Chat</small>",
+          "</label>",
       );
       return;
-    case "modes":
-      return extras.dispatch("showModes");
-    case "pick":
-      mode = +id;
-      return create();
     case "copy": {
       const link = location.origin + "/?room=" + room.code;
       if (navigator.clipboard)
@@ -558,9 +857,6 @@ function doAction(a, id) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
-  context ??= new AudioContext();
-  context.resume();
-  beep();
   if (b.dataset.a === "guest") {
     sessionStorage.guest = "new";
     location.reload();
@@ -568,7 +864,6 @@ document.addEventListener("click", (e) => {
   }
   if (b.dataset.a && profile) doAction(b.dataset.a, b.dataset.id);
 });
-const durations = [30, 45, 60, 90];
 document.addEventListener("change", (e) => {
   const { id, value } = e.target;
   if (id === "language") {
@@ -586,454 +881,38 @@ document.addEventListener("change", (e) => {
   }
   if (id.startsWith("look")) {
     draft[+id.slice(4)] = +value;
-    preview(draft, profile.gear);
+    preview(draft, draftGear);
     if (id === "look12") groove();
-  }
-  if (id === "quality") {
-    low = value === "1";
-    storage.low = low ? "yes" : "no";
-    quality(low);
   }
   if (id === "volume") {
     sound = +value;
     storage.volume = sound;
-    beep();
+    mix();
+    cue("mark");
   }
   if (id === "tune") {
     tune = value === "1";
     storage.tune = tune ? "yes" : "no";
+    mix();
   }
+});
+document.addEventListener("pointerdown", unlock, { capture: true });
+document.addEventListener("keydown", (e) => {
+  unlock();
+  if (e.key === "Escape" && !duplicate) close();
 });
 document.addEventListener("submit", (e) => {
   e.preventDefault();
-  const input = e.target.querySelector("input"),
-    text = input.value.trim();
-  if (!text) return;
-  switch (e.target.id) {
-    case "joinForm":
-      send("join", { code: text, watch: $("watch").checked });
-      break;
-    case "friend":
-      send("friend", { id: text });
-      break;
-    case "chatForm":
-      send("chat", { text });
-      input.blur();
-      break;
-    case "quiz":
-    case "answer":
-    case "guess":
-      send(e.target.id, { text });
-      break;
+  const input = e.target.querySelector("input");
+  const value = input.value.trim();
+  if (e.target.id === "friend") send("friend", { id: value });
+  if (e.target.id === "joinForm") send("join", { code: value });
+  if (e.target.id === "hint") send("hint", { text: value, seq: room.seq });
+  if (e.target.id === "chat") {
+    send("chat", { text: value });
+    input.value = "";
   }
-  input.value = "";
 });
-function lobby(r, p) {
-  const host = r.host === p.id,
-    team = r.players.filter((q) => !q.watch),
-    rules = r.rules;
-  const roster = r.players
-    .map(
-      (q) =>
-        '<span class="' +
-        (q.ready ? "ok" : "") +
-        '">' +
-        (!q.online ? "○ " : q.watch ? "◉ " : q.ready ? "✓ " : "· ") +
-        (q.id === r.host ? "★ " : "") +
-        esc(q.name) +
-        (q.ballot ? " ⚑" : "") +
-        "</span>",
-    )
-    .join("");
-  return (
-    '<div class="panel lobby list">' +
-    row('<h2 class="code">' + r.code + "</h2>", btn("copy", "Link kopieren")) +
-    '<div class="next"><img src="/map' +
-    r.map +
-    '.jpg"><div><strong>' +
-    tr(modes[r.mode][0]) +
-    "</strong><br>" +
-    maps[r.map] +
-    "</div></div>" +
-    '<div class="pair"><button data-v="computer">⚙ ' +
-    tr("Terminal") +
-    '</button><button data-v="social">☻ ' +
-    tr("Spieler") +
-    "</button></div>" +
-    '<div class="pair">' +
-    btn("friends", "Freunde") +
-    '<button data-v="wheel">G · Emotes</button></div>' +
-    "<small>" +
-    team.length +
-    "/" +
-    rules.capacity +
-    " · " +
-    rules.duration +
-    " s · " +
-    rules.speed +
-    "% · " +
-    (rules.spies || tr("Geheim")) +
-    " Imp. · " +
-    ["DE", "EN", "ES"][rules.language] +
-    "</small>" +
-    '<div class="roster">' +
-    roster +
-    "</div>" +
-    '<div class="pair">' +
-    btn("watch", p.watch ? "Mitspielen" : "Zuschauen") +
-    (p.watch
-      ? ""
-      : btn(
-          "ready",
-          p.ready ? "✓ Bereit" : "Bereit",
-          p.ready ? "" : "primary",
-        )) +
-    "</div>" +
-    (host
-      ? btn(
-          "start",
-          team.length < 3 ? "Ab 3 Spielern starten" : "Spiel starten",
-          team.length >= 3 && team.every((q) => q.ready) ? "primary" : "",
-        )
-      : "") +
-    "</div>"
-  );
-}
-function roundPanel(r, p) {
-  const list = (ids) =>
-    r.players
-      .filter((q) => ids.includes(q.id))
-      .map((q) => esc(q.name))
-      .join(", ");
-  const title = r.phase === "podium" ? "Siegerehrung" : modes[r.game][0];
-  let content = "";
-  const waiting = "<p>Warte auf die anderen …</p>";
-  const readOnly = p.watch || p.dead;
-  switch (r.phase) {
-    case "quiz":
-      content =
-        r.hints
-          .map(
-            (text, i) => "<h3>" + (3 - i) + " ★" + " · " + esc(text) + "</h3>",
-          )
-          .join("") +
-        (r.solved
-          ? "<h2>✓ " + r.points + " ★</h2>"
-          : p.watch
-            ? ""
-            : '<form id="quiz"><input maxlength="110" autocomplete="off" required><button>Raten</button></form>');
-      break;
-    case "write":
-      content =
-        "<small>" +
-        modes[r.game][1] +
-        "</small><h2 data-user>" +
-        esc(r.prompt) +
-        "</h2>" +
-        (readOnly
-          ? ""
-          : r.submitted
-            ? waiting
-            : '<form id="answer"><input required maxlength="70" ' +
-              (r.game === 2 ? 'type="number" min="0" max="10"' : "") +
-              ' placeholder="' +
-              ([0, 3].includes(r.game)
-                ? ["Dein Hinweis", "Your clue", "Tu pista"][language]
-                : ["Deine Antwort", "Your answer", "Tu respuesta"][language]) +
-              '"><button class="primary">Senden</button></form>');
-      break;
-    case "vote":
-      content =
-        "<h3>" +
-        esc(r.question || "Wer blufft?") +
-        "</h3><small>" +
-        (r.submitted
-          ? "Stimme abgegeben"
-          : readOnly
-            ? "Zuschauer"
-            : "Diskutiert im Chat und stimmt ab.") +
-        '</small><div class="grid">' +
-        r.players
-          .filter((q) => !q.watch && !q.dead)
-          .map((q) => {
-            const text =
-              "<span data-user><strong>" +
-              esc(q.name) +
-              "</strong>" +
-              esc(q.answer) +
-              "</span>";
-            return q.id === p.id || readOnly || r.submitted
-              ? '<div class="tile">' + text + "</div>"
-              : btn("vote", text, "tile", q.id);
-          })
-          .join("") +
-        "</div>";
-      break;
-    case "guess":
-      content =
-        r.guess === p.id
-          ? '<h2>Deine letzte Chance</h2><form id="guess"><input required placeholder="Geheimes Wort"><button>Raten</button></form>'
-          : "<h2>" + list([r.guess]) + " darf das Wort erraten.</h2>";
-      break;
-    default:
-      content =
-        "<h1>" +
-        (r.phase === "podium"
-          ? "★ " + list(r.winners)
-          : p.watch
-            ? "Ergebnis"
-            : r.winners.includes(p.id)
-              ? "Gewonnen!"
-              : "Verloren") +
-        "</h1><p>" +
-        esc(r.summary) +
-        (r.reward != null ? " · ▣ " + boxes[r.reward] : "") +
-        (r.mode === 10 && r.rules.teams
-          ? "<br>Team 1 · " +
-            r.players
-              .filter((q) => q.team === 1)
-              .reduce((s, q) => s + q.score, 0) +
-            " ★ / Team 2 · " +
-            r.players
-              .filter((q) => q.team === 2)
-              .reduce((s, q) => s + q.score, 0) +
-            " ★"
-          : "") +
-        "</p>" +
-        (r.phase === "podium"
-          ? ""
-          : (r.spies.length
-              ? "<p>Geheime Rolle · " + list(r.spies) + "</p>"
-              : "") +
-            "<p>Sieger · " +
-            (list(r.winners) || "Niemand") +
-            "</p>") +
-        r.players
-          .filter((q) => !q.watch)
-          .sort((a, b) => b.score - a.score)
-          .map((q) =>
-            row(
-              (q.team ? "T" + q.team + " · " : "") + esc(q.name),
-              r.phase === "podium" || [8, 9, 10].includes(r.mode)
-                ? q.score +
-                    " ★" +
-                    (r.phase === "podium" ? " · " + q.roundWins + " 🏆" : "")
-                : r.game === 5 || r.game === 6
-                  ? r.winners.includes(q.id)
-                    ? "★"
-                    : "–"
-                  : q.votes + (q.votes === 1 ? " Stimme" : " Stimmen"),
-            ),
-          )
-          .join("");
-  }
-  return (
-    '<div class="panel center list">' +
-    row(
-      "<h2>" +
-        ([8, 10].includes(r.mode)
-          ? r.round + "/" + r.rules.rounds + " · "
-          : "") +
-        tr(title) +
-        "</h2>",
-      '<b id="timer" class="accent"></b>',
-    ) +
-    content +
-    "</div>"
-  );
-}
-
-function drawRoom() {
-  const r = room,
-    p = r.players.find((q) => q.id === profile.id);
-  update(r, profile.id);
-  voice.sync(r, p.id);
-  $("voice").textContent = p.voice ? "Mic · On" : "Mic · Off";
-  $("fold").hidden = r.phase !== "lobby";
-  if (r.phase !== "lobby") $("room").classList.remove("fold");
-  for (const button of $("touch").querySelectorAll("[data-cmd]")) {
-    const cmd = button.dataset.cmd;
-    button.hidden = !(
-      cmd === "jump" ||
-      cmd === "use" ||
-      (cmd === "portal" && [6, 7].includes(r.game)) ||
-      (r.game === 7 &&
-        (["cam", "meeting"].includes(cmd) ||
-          (r.spies == null && /^(Verräter|Traitor|Traidor)/.test(r.prompt))))
-    );
-  }
-  $("room").hidden = false;
-  $("menu").hidden = true;
-  const play = r.phase === "play",
-    idle = r.phase === "lobby";
-  const key = JSON.stringify({ ...r, chat: [], seconds: 0 });
-  if (lastPhase !== r.phase) {
-    lastPhase = r.phase;
-    beep(659, 0.25);
-    beep(880, 0.3, 0.11);
-    if (r.phase === "result") beep(1175, 0.4, 0.21);
-  }
-  if (lastPanel !== key) {
-    lastPanel = key;
-    const typing = $("hud").querySelector("form input");
-    const inputForm = typing?.form?.id;
-    const restoreFocus = typing && document.activeElement === typing;
-    $("hud").innerHTML = idle
-      ? lobby(r, p)
-      : play
-        ? '<div class="card">' +
-          row(
-            "<h2>" + modes[r.game][0] + "</h2>",
-            '<b class="accent" id="timer"></b>',
-          ) +
-          "<p>" +
-          (p.dead ? "Ausgeschieden · Zuschauer" : esc(r.prompt)) +
-          "</p>" +
-          (r.delay ? "Vorsprung · " + r.delay + " s" : "") +
-          (r.game === 7
-            ? r.jam
-              ? "Störung! E an einer Säule"
-              : "Stationen · " + r.tasks.length + "/4"
-            : "") +
-          (r.cool ? " · Pause " + r.cool + " s" : "") +
-          "</div>"
-        : roundPanel(r, p);
-    if (inputForm) {
-      const replacement = document.querySelector("#" + inputForm + " input");
-      if (replacement) {
-        replacement.value = typing.value;
-        if (restoreFocus) {
-          replacement.focus();
-          if (typing.type === "text")
-            replacement.setSelectionRange(
-              typing.selectionStart,
-              typing.selectionEnd,
-            );
-        }
-      }
-    }
-    const extra = idle
-      ? "E Interaktion · G Emotes"
-      : r.game === 5
-        ? "E Schubsen"
-        : r.game === 6
-          ? "E Fangen · R Tunnel"
-          : r.game === 7
-            ? "E Säule · R Tunnel · C Kamera" +
-              (r.meeting ? "" : " · M Treffen in der Mitte")
-            : "T Tanzen · " + padNames[r.map];
-    $("actions").hidden = !play && !idle;
-    $("actions").textContent =
-      p.dead || p.watch
-        ? "Zuschauer"
-        : "WASD Laufen · Leertaste Springen · " + extra;
-  }
-  if ($("timer")) $("timer").textContent = r.seconds + " s";
-  $("chat").hidden = ["write", "guess", "quiz"].includes(r.phase);
-  $("interact").hidden = !idle || !nearestSpot();
-  $("touch").hidden = !idle && !play;
-
-  const messages = JSON.stringify(r.chat);
-  if (messages !== lastChat) {
-    lastChat = messages;
-    $("messages").innerHTML = r.chat
-      .filter((line) => !extras.muted.has(line[2]))
-      .map(
-        ([name, text]) =>
-          '<div><b class="accent">' +
-          esc(name) +
-          "</b> " +
-          esc(text) +
-          "</div>",
-      )
-      .join("");
-    $("messages").scrollTop = $("messages").scrollHeight;
-  }
-}
-const keys = new Set();
-function move() {
-  const axis = (a, b) => Number(keys.has(a) || keys.has(b));
-  send("move", {
-    x: axis("KeyD", "ArrowRight") - axis("KeyA", "ArrowLeft"),
-    z: axis("KeyS", "ArrowDown") - axis("KeyW", "ArrowUp"),
-  });
-}
-function release() {
-  keys.clear();
-  if (room) move();
-}
-window.addEventListener("blur", release);
-document.addEventListener("focusin", (e) => {
-  if (e.target.matches("input,select")) release();
-});
-document.addEventListener("keydown", (e) => {
-  if (e.code === "Escape" && !duplicate) {
-    close();
-    document.activeElement.blur();
-    return;
-  }
-  if (
-    !room ||
-    !$("overlay").hidden ||
-    e.target.matches("input,select") ||
-    e.repeat
-  )
-    return;
-  if (e.code === "Enter" && !$("chat").hidden) {
-    e.preventDefault();
-    $("chatText").focus();
-    return;
-  }
-  if (e.code === "KeyG" && ["lobby", "play"].includes(room.phase))
-    return extras.dispatch("wheel");
-  if (e.code === "KeyE" && room.phase === "lobby") return interact();
-  const cmd = {
-    Space: "jump",
-    KeyT: "dance",
-    KeyE: "use",
-    KeyQ: "jam",
-    KeyF: "kill",
-    KeyM: "meeting",
-    KeyC: "cam",
-    KeyR: "portal",
-  }[e.code];
-  if (cmd) {
-    e.preventDefault();
-    send(cmd);
-    if (cmd === "jump") beep(415);
-    return;
-  }
-  keys.add(e.code);
-  move();
-});
-document.addEventListener("keyup", (e) => {
-  if (keys.delete(e.code)) move();
-});
-function interact() {
-  const spot = nearestSpot();
-  if (!spot) return;
-  const action = spot[3];
-  if (action === "edit") return doAction("edit");
-  if (["dance", "sit", "jump"].includes(action)) return send(action);
-  extras.dispatch(action === "terminal" ? "computer" : action);
-}
-$("interact").onclick = interact;
-for (const button of $("touch").querySelectorAll("button")) {
-  button.onpointerdown = (e) => {
-    e.preventDefault();
-    button.setPointerCapture(e.pointerId);
-    const key = button.dataset.key;
-    if (key) {
-      keys.add(key);
-      move();
-    } else if (button.dataset.cmd === "use" && room.phase === "lobby")
-      interact();
-    else send(button.dataset.cmd);
-  };
-  button.onlostpointercapture = () => {
-    if (keys.delete(button.dataset.key)) move();
-  };
-}
-quality(low);
+quality(storage.graphics === "0");
 preview(defaultLook);
 connect();

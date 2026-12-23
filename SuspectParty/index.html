@@ -2,8 +2,11 @@
 <html lang="de">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <title>Suspect Party 2.0</title>
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>Suspect Party · The Impostor Update</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="/style.css" />
     <link rel="stylesheet" href="/update.css" />
@@ -12,103 +15,88 @@
     </script>
   </head>
   <body>
-    <div class="sun"></div>
     <canvas></canvas>
+    <div class="vignette"></div>
     <div id="tags"></div>
     <main id="menu">
       <header>
-        <button data-a="stats" class="user">
-          <span id="avatar">★</span><span id="name">Verbinde …</span
+        <button class="user" data-a="stats">
+          <b id="avatar">★</b><span id="name">Verbinde …</span
           ><small id="level"></small>
         </button>
         <nav>
-          <button data-v="crates" id="loot">▣ Kisten</button>
-          <button class="login" data-v="account">Konto</button>
-          <button
-            data-a="friends"
-            title="Freunde"
-            aria-label="Freunde"
-            data-icon="friends"
-          ></button
+          <button data-v="crates" id="loot">Kisten</button
+          ><button data-v="account">Konto</button
           ><button
-            data-a="stats"
-            title="Statistiken"
-            aria-label="Statistiken"
-            data-icon="chart"
+            data-a="friends"
+            data-icon="friends"
+            aria-label="Freunde"
           ></button
           ><button
             data-a="settings"
-            title="Einstellungen"
-            aria-label="Einstellungen"
             data-icon="settings"
+            aria-label="Einstellungen"
           ></button>
         </nav>
       </header>
-      <section class="home">
-        <div class="logo">
-          <div>SUSPECT</div>
-          <div>PARTY</div>
+      <div class="home">
+        <div class="ornament">
+          <i></i
+          ><svg
+            viewBox="0 0 96 48"
+            width="82"
+            height="44"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+          >
+            <path
+              d="M7 6 28 15Q48 6 68 15L89 6 82 32Q68 48 48 35 28 48 14 32Z"
+            />
+            <path
+              fill="currentColor"
+              d="M21 21 Q33 20 40 30 Q25 33 21 21 M75 21Q63 20 56 30 Q71 33 75 21 M48 2l4 4-4 4-4-4Z"
+            /></svg
+          ><i></i>
         </div>
-        <div class="stack">
-          <button class="primary big" data-a="play" data-icon="play">
-            Spielen
-          </button>
-          <div class="pair">
-            <button data-a="create" data-icon="plus">Lobby erstellen</button
-            ><button data-a="join" data-icon="enter">Beitreten</button>
-          </div>
-          <button data-a="modes" data-icon="pad">Spielmodi</button>
-        </div>
-      </section>
-      <div class="custom">
-        <button data-a="edit" data-icon="shirt">Umkleide</button
-        ><button
-          data-a="dance"
-          title="Tanzen"
-          aria-label="Tanzen"
-          data-icon="note"
-        ></button>
+        <h1>SUSPECT<span>PARTY</span></h1>
+        <div class="edition">THE IMPOSTOR UPDATE</div>
+        <button data-a="create" class="primary large" data-icon="plus">
+          Lobby erstellen
+        </button>
+        <button data-a="join" data-icon="enter">Mit Code beitreten</button>
+        <button class="subtle" data-a="play">Öffentliche Lobbys</button>
       </div>
+      <div class="dress">
+        <button data-a="edit" data-icon="shirt">Umkleide</button
+        ><button data-a="dance" data-icon="note" aria-label="Tanzen"></button>
+      </div>
+      <small class="version">03.00　 ◆　 3–12 Spieler</small>
     </main>
     <section id="room" hidden>
-      <div id="hud"></div>
-      <button id="voice" title="Sprachchat">Mic · Off</button>
-      <button id="fold">☰</button>
-      <div id="actions"></div>
-      <button id="interact" hidden></button>
-      <div id="touch" hidden>
-        <div class="dpad">
-          <button data-key="KeyW">▲</button><button data-key="KeyA">◀</button
-          ><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button>
-        </div>
-        <div class="gamepad">
-          <button data-cmd="jump">↑</button><button data-cmd="use">E</button
-          ><button data-cmd="portal">R</button
-          ><button data-cmd="meeting">M</button><button data-cmd="cam">C</button
-          ><button data-cmd="kill">F</button><button data-cmd="jam">Q</button>
-        </div>
+      <div id="tools">
+        <button id="voice">Mic · Aus</button
+        ><button
+          data-a="settings"
+          data-icon="settings"
+          aria-label="Einstellungen"
+        ></button
+        ><button
+          data-a="leave"
+          data-icon="exit"
+          aria-label="Verlassen"
+        ></button>
       </div>
-      <aside id="chat">
-        <div id="messages"></div>
-        <form id="chatForm">
-          <input
-            maxlength="150"
-            id="chatText"
-            placeholder="Chat …"
-            autocomplete="off"
-          /><button data-icon="enter" aria-label="Senden"></button>
-        </form>
-      </aside>
-      <button
-        id="leave"
-        data-a="leave"
-        title="Raum verlassen"
-        aria-label="Raum verlassen"
-        data-icon="exit"
-      ></button>
+      <button id="fold" aria-expanded="true" aria-label="Lobbymenü umschalten">
+        ☰
+      </button>
+      <div id="hud"></div>
+      <div id="fade"></div>
     </section>
-    <div id="overlay" hidden><section id="panel"></section></div>
-    <div id="notice" hidden></div>
+    <div id="overlay" hidden>
+      <div id="panel" role="dialog" aria-modal="true"></div>
+    </div>
+    <div id="notice" role="status" hidden></div>
     <div id="status">Verbinde …</div>
     <script type="module">
       const status = document.getElementById("status");
