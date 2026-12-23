@@ -101,7 +101,7 @@ try {
     await delay(145);
     assert(until());
   }
-  await drive(-1, 0, () => pos()[1] < -8.3);
+  await drive(-0.72, 0, () => pos()[1] < -7.65);
   await drive(0, -1, () => pos()[2] < -1.42);
   a.send("sit");
   await wait(() => pos()[5] >= 0);

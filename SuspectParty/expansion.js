@@ -1,12 +1,5 @@
-import {
-  byId,
-  drops,
-  rarity,
-  boxes,
-  odds,
-  titles,
-  dropCount,
-} from "./party.js";
+import { cue } from "./audio.js";
+import { byId, groups, rarity, boxes, titles } from "./party.js";
 import { tr, language } from "./locale.js";
 
 const $ = (id) => document.getElementById(id);
@@ -37,7 +30,7 @@ export function mount(api) {
     editor,
     stats,
   } = api;
-  let opening = 0;
+
   function account() {
     const a = profile();
     panel(
@@ -74,75 +67,100 @@ export function mount(api) {
   }
   const muted = new Set();
   function crates() {
-    const a = profile();
+    const p = profile();
     panel(
-      "Kisten",
-      '<div class="grid">' +
+      "Schatzkammer",
+      '<div class="vault">◆ ' +
+        p.coins +
+        ' Gold</div><div class="grid">' +
         boxes
-          .map((kind, i) => {
-            const count = a.chests.filter((v) => v === i).length;
+          .map((name, i) => {
+            const n = p.chests.filter((k) => k === i).length;
             return (
-              '<div class="field"><div class="treasure tier' +
+              '<div class="field chestCard"><div class="coffer type' +
               i +
-              '">★</div><h2>' +
-              kind +
+              '"><i></i><b>◆</b></div><h2>' +
+              name +
               " × " +
-              count +
-              "</h2>" +
-              (dropCount(a) === drops.length
-                ? "Komplett"
-                : count
-                  ? chip("unpack", a.chests.indexOf(i), "Öffnen", true)
-                  : "") +
+              n +
+              "</h2><small>" +
+              [
+                "Alle Kategorien",
+                "Kleidung",
+                "Erhöhte Seltenheitschance",
+                "Tiere & Rassen",
+              ][i] +
+              "</small>" +
+              (n ? chip("unpack", p.chests.indexOf(i), "Öffnen", true) : "") +
               "</div>"
             );
           })
           .join("") +
-        "</div><small>" +
-        dropCount(a) +
-        " / " +
-        drops.length +
-        " · Keine Duplikate. Bei vollständigen Stufen verteilen sich die Chancen proportional auf die übrigen.</small><table><tr><th></th><th>Basic</th><th>Deluxe</th><th>Royal</th></tr>" +
-        rarity
-          .map(
-            (n, i) =>
-              "<tr><td>" +
-              n +
-              "</td>" +
-              odds.map((o) => "<td>" + o[i] + " %</td>").join("") +
-              "</tr>",
-          )
-          .join("") +
-        "</table>",
+        "</div><small>Spielen, gewinnen und aufsteigen. Jede Kiste enthält etwas Neues, bei vollständiger Sammlung Gold.</small>",
       "crates",
     );
   }
-  function drop(id) {
-    const it = byId[id];
-    const reveal = () => {
-      if (screen() !== "unbox") return;
+  let finish;
+  function drop(id, coins) {
+    const it = byId[id],
+      stages = [];
+    const still = () => screen() === "unbox";
+    const after = (ms, fn) =>
+      stages.push(
+        setTimeout(() => {
+          if (still()) fn();
+        }, ms),
+      );
+    panel(
+      "Schatzkammer",
+      '<section class="unlock"><div class="coffer"><i></i><b>◆</b></div><h2>Was steckt drin?</h2>' +
+        chip("skip", id, "Überspringen") +
+        "</section>",
+      "unbox",
+    );
+    const box = document.querySelector(".unlock");
+    cue("mark");
+    after(550, () => {
+      box.classList.add("burst");
+      cue("door");
+    });
+    after(970, () => {
+      box.querySelector("h2").textContent = it ? groups[it.slot] : "Gold";
+      cue("beam");
+    });
+    after(1760, () => {
+      box.querySelector("h2").textContent = it
+        ? rarity[it.tier]
+        : "Sammlung komplett";
+      cue("chime");
+    });
+    finish = () => {
+      if (!still()) return;
+      stages.forEach(clearTimeout);
+      cue("Zivilisten");
       panel(
-        it.name,
-        "<h3>" +
-          it.desc +
-          " · " +
-          rarity[it.tier] +
-          "</h3>" +
-          chip("try", id, "Anprobieren", true) +
-          chip("crates", 0, "Kisten"),
+        it ? it.name : "+" + coins + " Gold",
+        '<div class="prize">' +
+          (it
+            ? '<img src="' +
+              it.image +
+              '" ><h3>' +
+              groups[it.slot] +
+              " · " +
+              rarity[it.tier] +
+              "</h3><p>" +
+              it.desc +
+              "</p>" +
+              chip("equipDrop", id, "Direkt ausrüsten", true) +
+              chip("try", id, "Anprobieren")
+            : "<p>Du besitzt bereits alle Inhalte dieser Kiste.</p>") +
+          chip("crates", 0, "Fertig") +
+          "</div>",
         "drop",
       );
     };
-    panel(
-      "Kisten",
-      '<div class="treasure opening">★</div>' +
-        chip("skip", id, "Überspringen"),
-      "unbox",
-    );
-    clearTimeout(opening);
-    opening = setTimeout(reveal, 1450);
+    after(2540, finish);
   }
-
   function titlesView() {
     const a = profile();
     panel(
@@ -180,10 +198,26 @@ export function mount(api) {
     }
     if (action === "block") return send("block", { id: value });
     if (action === "crates") return crates();
-    if (action === "unpack") return send("open", { index: n });
-    if (["try", "skip"].includes(action)) {
-      clearTimeout(opening);
-      return editor(n);
+    if (action === "unpack") {
+      document
+        .querySelectorAll("[data-v=unpack]")
+        .forEach((b) => (b.disabled = true));
+      return send("open", { index: n, seq: a.crateSeq });
+    }
+    if (action === "skip") return finish?.();
+    if (action === "try") return editor(n);
+    if (action === "equipDrop" && a.inventory.includes(n)) {
+      const slot = byId[n].slot,
+        gear = { ...a.gear };
+      if (slot < 3 && gear[13]) {
+        Object.assign(gear, [245, 248, 251]);
+        delete gear[13];
+      }
+      if (slot === 13) for (let i = 0; i < 3; i++) delete gear[i];
+      gear[slot] = n;
+      send("edit", { gear });
+      close();
+      return;
     }
     if (action === "titles") return titlesView();
     if (action === "title") return send("title", { title: titles[n] || "" });

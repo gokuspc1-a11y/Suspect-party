@@ -1,4 +1,4 @@
-# Suspect Party 3.2 – Aufbau und Datenfluss
+# Suspect Party 4.0 – Aufbau und Datenfluss
 
 ## Server
 
@@ -24,4 +24,6 @@
 **mansion.js** baut den Raum einmal auf, fasst wiederholte Geometrien zusammen und steuert Eingaben, Kamerakollision, die Flügeltür und Stationen. Die Spielfiguren nutzen das bisherige Modell aus **world.js**. Die Wohnung ist eine eigene Szenengruppe und während der Partie ausgeblendet.
 
 Die Dauer des Showdowns entsteht aus der tatsächlichen Stimmenverteilung. Bei Wahlende überträgt der Server die Stimmzuordnungen gemeinsam. Der Browser spielt sie nacheinander ab. Der Server sendet die Rolle des gewählten Spielers erst in der Entscheidungsphase und die Identität des Impostors als allgemeines Ergebnis erst bei einem Sieg. Bei der Revanche fällt der Weg durch die Mansion weg.
-**locker.js** hält eine lokale Anprobe getrennt vom gespeicherten Profil. **world.js** fotografiert die Modelle aus **wardrobe.js** und **noir.js** mit dem vorhandenen WebGL-Renderer. Pro Bild wird eine fehlende Vorschau berechnet. **rules.js** prüft Besitz und Slots und migriert alte Looks inklusive benannter Sets. Die ID-Zuordnung liegt in **party.js**. Die durchgehende Ansicht in der Lobby verwendet Pointer Lock und gibt die Maus bei Phasenwechsel, Eingabefokus und Dialogen frei.
+**locker.js** hält eine lokale Anprobe getrennt vom gespeicherten Profil. Die 208-Pixel-Vorschauen liegen in previews.json. Der Server liefert statt des vollständigen Modulkatalogs nur gemeinsame Konstanten, eigene Freischaltungen sowie Modellnummern für sichtbare Mitspieler. **rules.js** prüft Besitz und Slots und migriert alte Looks inklusive benannter Sets. Die ID-Zuordnung liegt in **party.js**. Die durchgehende Ansicht in der Lobby verwendet Pointer Lock und gibt die Maus bei Phasenwechsel, Eingabefokus und Dialogen frei.
+
+**rules.js** berechnet Kistenpools und Belohnungen. Eine fortlaufende Nummer pro Profil schützt vor wiederholten Öffnungsanfragen. Das Ergebnis wird vor der Animation in SQLite geschrieben. Der Supabase-Abgleich läuft wie bisher asynchron. Rollen, Züge und Stimmen liegen im Arbeitsspeicher einer Instanz. Die neue Verbindung findet ihren Platz über die Profil-ID. Lobbygesten, Reaktionen und Filmsequenzen orientieren sich an Serverzeitstempeln. Die Lösung wird dem Impostor erst nach der Entscheidung im Feld solution übertragen.

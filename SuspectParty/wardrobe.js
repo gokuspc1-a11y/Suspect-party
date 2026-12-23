@@ -41,7 +41,7 @@ const cotton = (t) =>
   ({ 8: 0x34c7b3, 9: 0xfff5dd, 10: 0xc44269, 11: 0x17637a })[t];
 const edge = (t) => new T.Color(cotton(t)).multiplyScalar(0.62).getHex();
 export const pantColor = (p) =>
-  [0, 0, 0, black, denim, 0x181a24, 0x66687c, 0x242345][p];
+  [0, 0, 0, black, denim, 0x181a24, 0x66687c, 0x242345, 0x354742][p];
 function jacket(add, t) {
   const hoodie = t === 3,
     biker = t === 4,
@@ -379,6 +379,30 @@ function jacket(add, t) {
   }
 }
 export function top(body, type, color) {
+  if (type === 12) {
+    top(body, 6, color);
+    attach(body, "club patch", (add) => {
+      add(
+        wool,
+        0x273350,
+        bead(...front(0.241, 0.91, 0.032), 0.127, 0.128, 0.03).rotateY(0),
+      );
+      for (let i = 0; i < 5; i++) {
+        const a = i * Math.PI * 0.4;
+        stitch(
+          add,
+          0xffc460,
+          [
+            [0.241, 0.91, 0.467],
+            [0.241 + 0.081 * Math.sin(a), 0.91 + 0.081 * Math.cos(a), 0.465],
+          ],
+          0.016,
+          satin,
+        );
+      }
+    });
+    return;
+  }
   if (type === 7)
     attach(body, "separates " + color, (add) => tailor(add, color));
   else {
@@ -387,6 +411,7 @@ export function top(body, type, color) {
   }
 }
 export function armwear(arm, t) {
+  if (t === 12) return armwear(arm, 6);
   if (t >= 8)
     return attach(arm, "cotton " + t, (add) => {
       const y = isTee(t) ? -0.183 : -0.39;
@@ -423,7 +448,7 @@ export function armwear(arm, t) {
 }
 export function legwear(leg, p, s) {
   if (p === 5) return attach(leg, "pressed", trouser);
-  const cargo = p === 3,
+  const cargo = p === 3 || p === 8,
     c = pantColor(p),
     thread = cargo ? 0x484c59 : 0xe9b379;
   attach(leg, "leg " + p + " " + s, (add) => {
@@ -451,7 +476,7 @@ export function legwear(leg, p, s) {
         ],
       ),
     );
-    if (p >= 6) {
+    if (p === 6 || p === 7) {
       stripe(add, p === 6 ? 0x494959 : 0x191936, -0.215, 0.221, 0.248, 0.055);
       for (const z of [0.046, 0.09])
         stitch(
@@ -484,7 +509,18 @@ export function legwear(leg, p, s) {
         pad(0, y, 0.304, w, h, d, r).rotateY(s * 0.65);
       add(wool, charcoal, pocket(-0.017, 0.227, 0.162, 0.123, 0.027));
       add(wool, 0x161921, pocket(0.002, 0.242, 0.074, 0.14, 0.019));
-      add(trim, silver, bead(0, 0.002, 0.377, 0.018).rotateY(s * 0.65));
+      if (p === 8) {
+        add(
+          leather,
+          0x965036,
+          pad(0, -0.013, 0.377, 0.055, 0.139, 0.018, 0.006).rotateY(s * 0.65),
+        );
+        add(
+          trim,
+          0xffc574,
+          pad(0, 0.01, 0.39, 0.069, 0.046, 0.017, 0.007).rotateY(s * 0.65),
+        );
+      } else add(trim, silver, bead(0, 0.002, 0.377, 0.018).rotateY(s * 0.65));
     } else
       stitch(
         add,
@@ -500,6 +536,28 @@ export function legwear(leg, p, s) {
 }
 export function footwear(leg, n) {
   if (n === 5) return attach(leg, "oxford", oxford);
+  if (n === 6) {
+    footwear(leg, 3);
+    attach(leg, "court", (add) => {
+      for (const s of [-1, 1])
+        for (let i = 0; i < 3; i++) {
+          const z = 0.035 + i * 0.047;
+          stitch(
+            add,
+            0x168484,
+            [
+              [0.217 * s, -0.33, z],
+              [0.219 * s, -0.28, z - 0.038],
+              [0.211 * s, -0.234, z - 0.068],
+            ],
+            0.013,
+            leather,
+          );
+        }
+      add(leather, 0x168484, pad(0, -0.26, -0.252, 0.259, 0.095, 0.044, 0.02));
+    });
+    return;
+  }
   const high = n === 4;
   attach(leg, "trainer " + n, (add) => {
     add(wool, 0x292632, pad(0, -0.439, 0.067, 0.428, 0.059, 0.632, 0.028));
@@ -561,7 +619,55 @@ export function footwear(leg, n) {
     }
   });
 }
-export function shades(head) {
+export function shades(head, v = 3) {
+  if (v === 4)
+    return attach(head, "solstice", (add) => {
+      for (const s of [-1, 1]) {
+        add(satin, 0x303047, bead(0.35 * s, 0.134, 0.804, 0.283, 0.271, 0.045));
+        add(
+          trim,
+          0xfacd79,
+          new T.TorusGeometry(0.278, 0.018, 8, 36).translate(
+            0.35 * s,
+            0.134,
+            0.806,
+          ),
+        );
+        stitch(
+          add,
+          0xfacd79,
+          [
+            [0.62 * s, 0.16, 0.805],
+            [0.86 * s, 0.19, 0.531],
+            [0.925 * s, 0.222, 0.081],
+          ],
+          0.022,
+          trim,
+        );
+        stitch(
+          add,
+          0x9293b6,
+          [
+            [0.38 * s, 0.329, 0.838],
+            [0.456 * s, 0.298, 0.839],
+            [0.49 * s, 0.259, 0.842],
+          ],
+          0.012,
+          satin,
+        );
+      }
+      stitch(
+        add,
+        0xfacd79,
+        [
+          [-0.08, 0.165, 0.81],
+          [0, 0.195, 0.818],
+          [0.08, 0.165, 0.81],
+        ],
+        0.022,
+        trim,
+      );
+    });
   attach(head, "onyx", (add) => {
     for (const s of [-1, 1]) {
       add(
@@ -613,6 +719,58 @@ export function shades(head) {
 }
 
 export function cap(head, v) {
+  if (v === 4)
+    return attach(head, "beanie", (add) => {
+      const shape = (a, y, w, d) => {
+        const q = (x) => Math.sign(x) * Math.abs(x) ** 0.72;
+        return [w * q(Math.sin(a)), y, d * q(Math.cos(a))];
+      };
+      add(
+        wool,
+        0x176563,
+        loft(
+          [
+            [0.52, 0.865, 0.725],
+            [0.73, 0.816, 0.686],
+            [0.91, 0.612, 0.55],
+            [1.046, 0.39, 0.353],
+            [1.095, 0.01, 0.01],
+          ],
+          48,
+          shape,
+        ),
+      );
+      add(
+        wool,
+        0x27837c,
+        loft(
+          [
+            [0.461, 0.84, 0.702],
+            [0.48, 0.897, 0.753],
+            [0.639, 0.875, 0.733],
+            [0.663, 0.829, 0.691],
+          ],
+          56,
+          shape,
+        ),
+      );
+      for (let i = 0; i < 60; i++) {
+        let a = (i * Math.PI) / 30;
+        stitch(
+          add,
+          0x42958c,
+          [
+            shape(a, 0.492, 0.897, 0.753),
+            shape(a, 0.55, 0.894, 0.749),
+            shape(a, 0.634, 0.876, 0.735),
+          ],
+          0.009,
+        );
+      }
+      add(wool, pearl, bead(0, 1.15, 0, 0.165));
+      add(leather, 0xaf5d3d, pad(0, 0.554, 0.755, 0.207, 0.132, 0.035, 0.01));
+    });
+
   attach(head, "cap " + v, (add) => {
     const cloth = [0, 0x9a2545, 0x1d1b2b, 0x5d33b4][v],
       thread = v === 1 ? pearl : 0xffc35c;
@@ -700,5 +858,39 @@ export function cap(head, v) {
       satin,
     );
     add(trim, thread, bead(0, 0.747, 0.623, 0.037));
+  });
+}
+export function boutonniere(body) {
+  attach(body, "camellia", (add) => {
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7;
+      add(
+        satin,
+        0xf2a342,
+        bead(
+          ...front(
+            0.274 + 0.058 * Math.sin(a),
+            0.982 + 0.058 * Math.cos(a),
+            0.107,
+          ),
+          0.05,
+          0.05,
+          0.041,
+        ),
+      );
+    }
+    add(trim, pearl, bead(...front(0.274, 0.982, 0.139), 0.045));
+    stitch(
+      add,
+      0xfed178,
+      [
+        front(0.257, 0.912, 0.1),
+        front(0.241, 0.756, 0.1),
+        front(0.36, 0.708, 0.125),
+        front(0.394, 0.885, 0.132),
+      ],
+      0.011,
+      trim,
+    );
   });
 }

@@ -1,4 +1,4 @@
-# Suspect Party 3.2 – Spielregeln
+# Suspect Party 4.0 – Spielregeln
 
 Der Impostor muss unentdeckt bleiben. Die Zivilisten müssen ihn an den Hinweisen erkennen. Jede Partie beginnt mit 3 bis 12 Personen. Es gibt genau einen Impostor.
 
@@ -24,7 +24,7 @@ Die eindeutige Höchstzahl entscheidet. Liegt Überspringen vorn oder gibt es an
 Bei einer knappen Wahl wechselt die Kamera zwischen den beiden Führenden. Ein eindeutiger Ausgang erhält eine kürzere Nahaufnahme. Bei Gleichstand oder Überspringen wird keine Rolle aufgedeckt. Bei einem Sieg läuft die Siegessequenz 6,2 Sekunden, bevor die Ergebnisaktionen freigeschaltet werden.
 
 
-Wenn der Impostor ausscheidet, gewinnen die Zivilisten. Bleiben nur der Impostor und ein Zivilist übrig, gewinnt der Impostor. Wer die Partie regulär beendet, erhält bis zur vollständigen Sammlung eine Kiste und unabhängig davon 35 XP für einen Sieg oder 15 XP für eine Niederlage. Pro Match gibt es nur eine Auszahlung. Der Host startet mit mindestens drei Verbundenen eine Revanche oder kehrt zur Lobby zurück.
+Wenn der Impostor ausscheidet, gewinnen die Zivilisten. Bleiben nur der Impostor und ein Zivilist übrig, gewinnt der Impostor. Wer die Partie regulär beendet, erhält eine Kiste mit Duplikatschutz oder alternativ Gold und unabhängig davon 35 XP für einen Sieg oder 15 XP für eine Niederlage. Pro Match gibt es nur eine Auszahlung. Der Host startet mit mindestens drei Verbundenen eine Revanche oder kehrt zur Lobby zurück.
 
 ## Unterbrechungen
 

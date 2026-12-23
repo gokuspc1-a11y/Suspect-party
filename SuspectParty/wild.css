@@ -1,0 +1,428 @@
+canvas,
+button,
+#hud,
+#tags {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+input,
+textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+button {
+  touch-action: manipulation;
+}
+.ballot {
+  position: absolute;
+  inset: max(86px, 14vh) max(4%, (100vw - 600px)/2) max(100px, 15vh);
+  padding: 0.65rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 0.45rem;
+  background: linear-gradient(145deg, #2c1a42fa, #110d20f7);
+  height: fit-content;
+  max-height: calc(100% - max(86px, 14vh) - max(100px, 15vh));
+  margin: auto;
+  z-index: 3;
+}
+.ballot button {
+  min-height: 50px;
+  text-align: left;
+  justify-content: start;
+  padding: 0.45rem;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.ballot small {
+  display: block;
+  color: #ffdd93;
+  margin-top: 0.2rem;
+}
+.ballot button[aria-pressed="true"] {
+  background: #533673;
+  border: 2px solid #ffd37b;
+}
+body:has(.ballot) .seat {
+  visibility: hidden;
+}
+#room[data-phase="vote"] .dock {
+  max-width: 98%;
+  flex-wrap: wrap;
+  justify-content: center;
+  bottom: max(8px, env(safe-area-inset-bottom));
+}
+#room[data-phase="vote"] .dock strong {
+  max-width: 30vw;
+  overflow-wrap: anywhere;
+}
+#room[data-phase="vote"] .dock button {
+  min-height: 44px;
+  padding: 0.45rem;
+}
+@media (max-width: 600px) {
+  #room[data-phase="vote"] .phase {
+    top: 42px;
+  }
+  #room[data-phase="vote"] .dock strong {
+    width: 100%;
+    max-width: 100%;
+    text-align: center;
+  }
+  #room[data-phase="vote"] .peek {
+    top: 8px;
+    bottom: auto;
+    left: 8px;
+  }
+  #room[data-phase="vote"] .dock {
+    width: 98%;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .ballot {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    inset: 56px 4% 72px;
+    max-height: calc(100% - 130px);
+  }
+  #room[data-phase="vote"] .peek {
+    top: 5px;
+    bottom: auto;
+    left: 5px;
+  }
+  #room[data-phase="vote"] .phase {
+    top: 7px;
+  }
+}
+.ballot b {
+  flex: none;
+  white-space: nowrap;
+}
+.ballot span {
+  min-width: 0;
+}
+.ballot small {
+  font-weight: 600;
+}
+#room[data-phase="vote"] .dock {
+  gap: 0.42rem;
+}
+#locker nav {
+  max-height: 9.5rem;
+  overflow: auto;
+}
+#locker .tools strong {
+  color: #ffdc95;
+  align-self: center;
+}
+#locker .setRow {
+  display: flex;
+  width: 100%;
+  gap: 0.25rem;
+}
+#locker .setRow button:first-child {
+  flex: 1;
+  background: #5e4082;
+  overflow-wrap: anywhere;
+}
+#locker .tiles img {
+  object-fit: contain;
+}
+.vault {
+  text-align: center;
+  color: #ffdc84;
+  font-size: 1.15rem;
+}
+.chestCard,
+.prize,
+.unlock {
+  display: grid;
+  place-items: center;
+  gap: 0.45rem;
+  text-align: center;
+}
+.chestCard small {
+  color: #d5c1e8;
+}
+.coffer {
+  --wood: #8b4e39;
+  position: relative;
+  width: 6rem;
+  height: 3.1rem;
+  background: linear-gradient(100deg, #0002, #fff1, #0004), var(--wood);
+  border: 0.2rem solid #dfa653;
+  border-radius: 0.28rem 0.28rem 0.6rem 0.6rem;
+  box-shadow:
+    0 0.6rem 0.9rem #0c08174a,
+    inset 0 0.19rem #341832;
+  margin: 2.1rem auto 0.5rem;
+  isolation: isolate;
+}
+.coffer.type1 {
+  --wood: #387588;
+}
+.coffer.type2 {
+  --wood: #9247a8;
+}
+.coffer.type3 {
+  --wood: #226655;
+}
+.coffer i {
+  position: absolute;
+  inset: -1.85rem -0.2rem auto;
+  height: 1.78rem;
+  background: linear-gradient(#fff4, transparent), var(--wood);
+  border: 0.19rem solid #ffd782;
+  border-radius: 1rem 1rem 0.1rem 0.1rem;
+  transform-origin: center bottom;
+}
+.coffer b {
+  position: absolute;
+  inset: -0.6rem 0.39rem 0.18rem;
+  color: #ffe188;
+  border-inline: 0.35rem solid #f3bd64;
+  text-shadow: 0 2px 3px #370c18;
+  font-size: 1.65rem;
+}
+.unlock {
+  min-height: 21rem;
+  overflow: hidden;
+  background: radial-gradient(ellipse, #783e84aa, transparent 71%);
+  position: relative;
+}
+.unlock .coffer {
+  transform: scale(1.72);
+  animation: land 0.55s both;
+}
+.unlock.burst i {
+  animation: lid 0.39s both;
+}
+.unlock.burst .coffer:after {
+  content: "";
+  position: absolute;
+  inset: -6rem;
+  z-index: -1;
+  background: repeating-conic-gradient(
+    #ffca7844 0 7deg,
+    transparent 8deg 23deg
+  );
+  mask-image: radial-gradient(white, transparent 67%);
+  animation: raySpin 8s linear infinite;
+}
+.unlock.burst .coffer:before {
+  content: "";
+  position: absolute;
+  left: 45%;
+  top: 0;
+  width: 0.22rem;
+  height: 0.22rem;
+  background: #fff2ae;
+  border-radius: 50%;
+  box-shadow:
+    -3rem -1rem #ffb149,
+    3rem -2rem white,
+    2rem -4rem #fdbd70,
+    -4rem 1rem white,
+    -2rem -3rem white,
+    4rem 2rem gold,
+    4rem -0.3rem gold,
+    1rem -3rem white;
+  animation: sparks 0.87s ease-out infinite;
+}
+.unlock h2 {
+  color: #ffe49b;
+}
+.prize img {
+  height: min(28vh, 14rem);
+  animation: land 0.55s both;
+  filter: drop-shadow(0 0 24px #ffc48462);
+}
+@keyframes land {
+  from {
+    translate: 0 -4rem;
+    opacity: 0;
+  }
+  65% {
+    translate: 0 0.35rem;
+  }
+  to {
+    translate: 0;
+  }
+}
+@keyframes lid {
+  to {
+    transform: perspective(10rem) translateY(-0.74rem) rotateX(-69deg);
+  }
+}
+@keyframes raySpin {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes sparks {
+  from {
+    scale: 0.35;
+  }
+  to {
+    scale: 1.3;
+    translate: 0 -1.6rem;
+    opacity: 0;
+  }
+}
+#room .gestureBtn {
+  position: absolute;
+  pointer-events: auto;
+  right: 3vw;
+  bottom: 6%;
+  background: #281632e8;
+  color: #ffdc92;
+}
+.orbit {
+  --r: min(30vw, 25vh, 10.3rem);
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: calc(2 * var(--r) + 7rem);
+  background: radial-gradient(
+    circle,
+    #ffdc6b 0 4%,
+    #402550 5%,
+    transparent 62%
+  );
+}
+.orbit button {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  transform: rotate(var(--a)) translateY(calc(-1 * var(--r)))
+    rotate(calc(-1 * var(--a)));
+  width: min(26vw, 7.2rem);
+  font-size: 0.79rem;
+  padding: 0.38rem;
+  background: #46295d;
+  border-radius: 1rem;
+}
+.orbit img {
+  height: min(8vh, 4.4rem);
+}
+.reactions {
+  display: flex;
+  gap: 0.25rem;
+  justify-content: center;
+  margin: 0.32rem 0;
+}
+.reactions button {
+  flex: 1;
+  padding: 0.35rem;
+  font-size: 1.17rem;
+}
+.seat.reacting {
+  background: #ffdf91;
+  color: #361344;
+  max-width: 11rem;
+  animation: open 0.24s both;
+}
+#room .xpLine {
+  width: 100%;
+  text-align: center;
+  color: #ffdb95;
+}
+.xpLine progress {
+  display: block;
+  width: 100%;
+  accent-color: #ffc568;
+  height: 0.69rem;
+}
+.awards {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+.awards span {
+  border-radius: 1rem;
+  color: #ffdf99;
+  background: #543460;
+  padding: 0.27rem 0.71rem;
+}
+#room[data-phase="end"] .outcome {
+  max-height: 53vh;
+  max-width: min(95vw, 38rem);
+  bottom: 3vh;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px), (pointer: coarse) {
+  #room .gestureBtn {
+    bottom: calc(18% + 63px);
+    right: 4%;
+  }
+  #room:not(.fold) .gestureBtn {
+    display: none;
+  }
+  #room .conversation {
+    max-height: 28vh;
+  }
+  #messages {
+    max-height: 9vh;
+  }
+  #room[data-phase="discuss"] .peek {
+    bottom: 31%;
+  }
+}
+@media (max-width: 370px) {
+  .ballot {
+    font-size: 0.81rem;
+  }
+  .ballot button {
+    gap: 0.2rem;
+  }
+  .ballot b {
+    font-size: 0.76rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .coffer,
+  .coffer *,
+  .coffer:before,
+  .coffer:after,
+  .prize img {
+    animation: none !important;
+  }
+}
+@media (min-width: 1101px) and (pointer: fine) {
+  #room .gestureBtn {
+    right: 3vw;
+    top: 11vh;
+    bottom: auto;
+  }
+}
+.orbit:before {
+  content: "";
+  position: absolute;
+  width: calc(var(--r) * 2);
+  aspect-ratio: 1;
+  border: 1px solid #ffdc8759;
+  border-radius: 50%;
+  box-shadow: inset 0 0 36px #f4ae6c18;
+}
+#room[data-phase="vote"] .dock strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (orientation: portrait) {
+  .ballot:not(:has(button:nth-child(5))) {
+    margin-bottom: 1vh;
+  }
+}
+@media (max-height: 500px) {
+  #room .gestureBtn {
+    top: 12%;
+    bottom: auto;
+  }
+}

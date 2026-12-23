@@ -1,3 +1,4 @@
+import { byId } from "./party.js";
 import * as T from "three";
 import { furniture, step } from "./motion.js";
 import { cue } from "./audio.js";
@@ -203,6 +204,7 @@ export function build({
     }
     oval(shelf, dark, 0, 6.756, 0.84, 0.092, 0.058, 0.044);
   }
+  const pendulums = [];
   // The gilded portal and the two clock towers.
   const passage = surface(
     512,
@@ -262,8 +264,12 @@ export function build({
     const x = s * 4.4;
     box(base, wood, x, 3, -12.84, 1.82, 6, 1.47, 0.16);
     framed(base, x, 2.32, -12.09, 1.35, 3.85, dark);
-    box(base, g, x, 2.74, -11.88, 0.065, 2.7, 0.06);
-    oval(base, g, x, 1.38, -11.84, 0.388, 0.388, 0.085);
+    const swing = group(root, x, 4.09, -11.84);
+    pendulums.push(swing);
+    box(swing, g, 0, -1.34, 0, 0.068, 2.7, 0.06);
+    oval(swing, g, 0, -2.68, 0, 0.364, 0.364, 0.09);
+    band(swing, dark, 0, -2.68, 0.083, 0.237, 0.023);
+    sparkle(swing, 0, -2.68, 0.109, 0.174, light);
     oval(base, light, x, 5.13, -12, 0.749, 0.749, 0.098);
     band(base, g, x, 5.13, -11.91, 0.735, 0.076);
     for (let l = 0; l < 12; l++)
@@ -441,6 +447,12 @@ export function build({
     drum(base, g, x, 2.28, 12, 0.096, 0.65);
     drum(base, g, x, 2.86, 12, 0.17, 0.7, 2.43);
     sparkle(base, x, 3.674, 12, 0.34, light);
+    for (const side of [-1, 1])
+      band(base, g, x + side * 0.31, 2.95, 12, 0.21, 0.041);
+    box(base, g, x, 1.39, 11.202, 0.72, 0.42, 0.045, 0.02);
+    box(base, dark, x, 1.39, 11.17, 0.65, 0.36, 0.04);
+    for (let k = 0; k < 1 + Math.abs(i); k++)
+      oval(base, light, x + (k - Math.abs(i) / 2) * 0.123, 1.39, 11.13, 0.036);
   }
   for (const [x, z] of [
     [11, 10],
@@ -483,11 +495,32 @@ export function build({
   }
   drum(base, g, 0, 9.24, 0, 0.102, 3.57);
   oval(base, light, 0, 7.47, 0, 0.379, 0.624, 0.379);
+  for (const s of [-1, 1]) {
+    const runner = group(base, s * 8, 0.043, -4.2);
+    runner.rotation.y = s * 0.15;
+    box(runner, maroon, 0, 0, 0, 4, 0.028, 5.75);
+    for (const edge of [-1, 1]) {
+      box(runner, g, edge * 1.84, 0.018, 0, 0.048, 0.009, 5.45);
+      box(runner, g, 0, 0.018, edge * 2.7, 3.72, 0.009, 0.048);
+    }
+    for (let i = -2; i <= 2; i++)
+      box(runner, 0x9b4950, 0, 0.017, i * 1.04, 0.68, 0.01, 0.68).rotation.y =
+        PI / 4;
+    for (const z of [-3, 6]) {
+      const lamp = group(base, s * 13.53, 4.55, z);
+      box(lamp, wood, 0, 0, 0, 0.29, 1.58, 0.79, 0.099);
+      drum(lamp, light, -s * 0.34, 0.02, 0, 0.22, 0.85, 1.38);
+      for (const k of [-1, 1])
+        drum(lamp, g, -s * 0.34, k * 0.46, 0, 0.319, 0.08);
+      glow(base, s * 13.01, 4.55, z, 0xffaa63, 2.6, 0.47);
+    }
+  }
   batch(base);
   return {
     root,
     animate(t, open) {
       for (const [p, s] of doors) p.rotation.y = s * open * 1.45;
+      for (const clock of pendulums) clock.rotation.z = 0.105 * sin(t * PI);
       wash.intensity = open * 116;
       rays.visible = open > 0.29;
       fire.intensity = 34 + sin(t * 12) * 3 + sin(t * 24) * 2;
@@ -856,7 +889,8 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
     o.rotation.y +=
       Math.atan2(sin(b.a - o.rotation.y), cos(b.a - o.rotation.y)) *
       (1 - Math.exp(-dt * 13));
-    const dance = false;
+    const age = (room.since + ms - (p.gesture?.at || 0)) / 1000,
+      dance = active && age >= 0 && age < 2.55;
     c.animate(
       t,
       speed > 0.38 && !sit,
@@ -866,9 +900,10 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       b.y,
       0,
       0,
-      0,
+      dance ? byId[p.gesture.id]?.v : 0,
       sit,
       speed,
+      dance ? age : 0,
     );
     if (p === self && speed > 0.7 && !sit && !b.y && t > walkSound) {
       cue(Math.hypot(b.x, b.z) < 6.8 ? "rug" : "floor");

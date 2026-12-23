@@ -1,3 +1,13 @@
+# Suspect Party 4.0 – The Wild Party Update
+
+**Automatisierte Abnahme** über `npm test` mit isolierten Datenbanken. Zusätzlich zu den bisherigen Tests prüft wild-tests.js unter anderem sichtbare Inventardaten, Modellbilder, Set-Limit, Änderung und Löschen, Emote-Berechtigung, Reaktionssperre, Anime, Rückkehr mit Profil ohne Raumcode, zweite Stimme und erneute Anmeldung nach der Auszahlung. party-tests.js prüft auch Kistenpools, Gold, Sequenznummern und Erfolge.
+
+**Browserprüfung** mit Chrome und Firefox über Playwright. Für die Layoutprüfung wurde eine Abstimmung mit zwölf Plätzen simuliert. Alle elf Ziele wurden bei 320 × 568, 360 × 740, 412 × 915, 844 × 390, 768 × 1024 und 1366 × 768 per Touch ausgewählt. Separat lief eine Partie in Chrome mit zwei WebSocket-Mitspielern, Berührungseingaben, Diskussion, Abstimmung, Neuladen und Rundenabschluss. Die ursprüngliche blaue Vollbildanzeige trat in der Testumgebung nicht auf. Die kleinen, schlecht unterscheidbaren Schaltflächen ließen sich nachstellen. Safari und echte Mobilgeräte bleiben für den Gerätetest offen.
+
+**Darstellung** mit lokaler WebGL-Softwaredarstellung. Die 50 Modellbilder wurden dekodiert und auf sichtbaren Inhalt geprüft. Stichproben mit allen Rassen und Animationen sowie kombinierten Kleidungsstücken. Die Modellprüfung verwendete ein isoliertes Testprofil mit allen Freischaltungen. Keine Messung auf Zielhardware und keine Garantie für jede einzelne Pose.
+
+## Historische Testberichte
+
 # Suspect Party 3.2 – Spind und Kamera
 
 - **Automatisch** prüft npm test unter anderem die Migration älterer Looks und Sets, wiederholte Migration, Inventarberechtigungen, alle Kistentypen, volle Sammlung, Multiplayer-Kleidung, Reconnect und Spielphasen.

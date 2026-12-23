@@ -1,6 +1,6 @@
 {
   "name": "suspect-party",
-  "version": "3.2.0",
+  "version": "4.0.0",
   "private": true,
   "type": "module",
   "engines": {
@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node mansion-tests.js && node test.js && node round-tests.js && node party-tests.js"
+    "test": "node mansion-tests.js && node test.js && node round-tests.js && node party-tests.js && node wild-tests.js"
   },
   "dependencies": {
     "three": "0.180.0",

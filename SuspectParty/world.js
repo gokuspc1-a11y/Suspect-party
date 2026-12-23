@@ -7,11 +7,12 @@ import {
   footwear,
   shades,
   cap,
+  boutonniere,
   isTee,
   pantColor,
 } from "./wardrobe.js";
 import { dressBody, dressLimbs, fitPose } from "./noir.js";
-import { byId, tuxedo } from "./party.js";
+import { byId } from "./party.js";
 import { colors } from "./shared.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "./RoundedBoxGeometry.js";
@@ -174,9 +175,21 @@ function sparkle(parent, x, y, z, size, color) {
   return obj;
 }
 function cat(parent, look, gear = {}) {
-  const fur = colors[look[0]] ?? colors[0],
-    formal = gear[13] === tuxedo,
-    glasses = gear[6] === 252,
+  const breed = byId[gear[3]]?.v || 0,
+    dog = [2, 3, 5, 6].includes(breed),
+    rabbit = breed === 7,
+    fur = [
+      colors[look[0]] ?? colors[0],
+      0x8692ab,
+      0xe68836,
+      0xfff8ee,
+      0xe7ccb0,
+      0x59667f,
+      0xe85525,
+      0xf2dadc,
+    ][breed],
+    formal = !!gear[13],
+    glasses = byId[gear[6]]?.v,
     shirt = byId[gear[0]]?.v ?? 8,
     pants = byId[gear[1]]?.v ?? 4,
     shoes = byId[gear[2]]?.v ?? 3,
@@ -193,6 +206,7 @@ function cat(parent, look, gear = {}) {
   const phase = parent === stage ? 0 : parent.children.length * 1.73;
   if (formal) dressBody(body);
   else tailoredTop(body, shirt, fabric);
+  if (gear[13] === 274) boutonniere(body);
   const tail = group(body, 0.284, 0.645, -0.415);
   const curve = [
     [0, 0, 0],
@@ -201,16 +215,46 @@ function cat(parent, look, gear = {}) {
     [0.79, 0.67, -0.36],
     [0.66, 0.84, -0.36],
   ];
+  if (breed === 2)
+    curve.splice(
+      1,
+      4,
+      [0.38, 0.06, -0.21],
+      [0.607, 0.414, -0.314],
+      [0.357, 0.659, -0.31],
+      [0.143, 0.427, -0.262],
+      [0.31, 0.298, -0.287],
+    );
   const tailCurve = new T.CatmullRomCurve3(
     curve.map((point) => new T.Vector3(...point)),
   );
-  const tailGeo = geometry("tail" + fur, () => {
+  const tailGeo = geometry("tail" + breed + fur, () => {
     const g = new T.TubeGeometry(tailCurve, 52, 0.131, 12, false);
+    const pos = g.attributes.position;
+    if (dog)
+      for (let i = 0; i < pos.count; i++) {
+        const u = g.attributes.uv.getX(i),
+          center = tailCurve.getPointAt(u),
+          radius =
+            breed === 6
+              ? 1 + 1.06 * Math.sin(pi * u)
+              : breed === 5
+                ? 1.43
+                : breed === 2
+                  ? 1.22
+                  : 0.71;
+        const pt = new T.Vector3()
+          .fromBufferAttribute(pos, i)
+          .sub(center)
+          .multiplyScalar(radius)
+          .add(center);
+        pos.setXYZ(i, pt.x, pt.y, pt.z);
+      }
     const shades = [];
     for (let i = 0; i < g.attributes.position.count; i++) {
       const u = g.attributes.uv.getX(i);
 
-      const c = new T.Color(u > 0.78 ? white : fur);
+      const c = new T.Color(breed === 4 ? 0x593d45 : u > 0.76 ? white : fur);
       shades.push(c.r, c.g, c.b);
     }
     g.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
@@ -219,14 +263,36 @@ function cat(parent, look, gear = {}) {
   if (!materials.has("tail"))
     materials.set("tail", new T.MeshStandardMaterial({ vertexColors: true }));
   mesh(tail, tailGeo, materials.get("tail"), 0, 0, 0);
-  oval(tail, white, 0.66, 0.84, -0.36, 0.131);
+  oval(
+    tail,
+    breed === 4 ? 0x593d45 : white,
+    ...curve.at(-1),
+    breed === 3 ? 0.094 : breed === 5 ? 0.186 : 0.131,
+  );
+  if (rabbit) {
+    tail.visible = false;
+    oval(body, white, 0.19, 0.656, -0.482, 0.24);
+  }
   box(head, fur, 0, 0.08, 0, 1.83, 1.45, 1.42, 0.61);
 
   for (const s of [-1, 1]) {
     const ear = group(head, s * 0.593, 0.74, 0);
     ear.rotation.z = -s * 0.32;
     ears.push(ear);
-    {
+    if (rabbit) {
+      oval(ear, fur, 0, 0.24, 0, 0.187, 0.529, 0.144);
+      oval(ear, 0xee8d9d, 0, 0.308, 0.085, 0.104, 0.364, 0.074);
+    } else if (breed === 3) {
+      ear.position.set(s * 0.786, 0.448, -0.084);
+      oval(ear, 0x32283c, s * 0.21, -0.255, 0.02, 0.217, 0.437, 0.252);
+      oval(head, ink, s * 0.542, 0.288, 0.573, 0.238, 0.243, 0.095);
+      oval(head, ink, s * 0.844, -0.21, -0.092, 0.078, 0.147, 0.206);
+    } else if (breed === 1) {
+      oval(ear, fur, 0, 0.03, 0, 0.277, 0.261, 0.191);
+      oval(ear, 0xe598ab, 0, 0.058, 0.139, 0.152, 0.144, 0.069);
+      oval(head, fur, s * 0.53, -0.21, 0.257, 0.398, 0.341, 0.315);
+    } else {
+      if (dog) ear.scale.set(0.84, breed === 6 ? 1.42 : 1.13, 1.08);
       const earShape = geometry("ear", () => {
         const shape = new T.Shape();
         shape.moveTo(-0.255, -0.115);
@@ -241,17 +307,66 @@ function cat(parent, look, gear = {}) {
           bevelSegments: 5,
         });
       });
-      mesh(ear, earShape, fur, 0, 0, -0.077);
+      mesh(
+        ear,
+        earShape,
+        breed === 4 || breed === 6 ? 0x422c3a : fur,
+        0,
+        0,
+        -0.077,
+      );
       mesh(ear, earShape, 0xff8493, 0, 0.047, 0.125).scale.set(
         0.616,
         0.643,
         0.387,
       );
     }
-    oval(head, white, s * 0.165, -0.188, 0.66, 0.28, 0.214, 0.093);
+    if (breed === 4 || breed === 5) {
+      const mask = breed === 4 ? 0x67454a : white;
+      oval(
+        head,
+        mask,
+        s * 0.294,
+        0.077,
+        0.633,
+        0.374,
+        0.331,
+        0.101,
+      ).rotation.z = s * 0.48;
+      oval(head, mask, s * 0.136, -0.109, 0.682, 0.238, 0.19, 0.076);
+    }
+    if (dog) {
+      oval(
+        head,
+        white,
+        s * 0.373,
+        -0.201,
+        0.578,
+        0.356,
+        0.211,
+        0.119,
+      ).rotation.z = s * 0.25;
+      if (!glasses && breed !== 3)
+        oval(head, white, s * 0.361, 0.386, 0.664, 0.111, 0.065, 0.044);
+    }
+    oval(
+      head,
+      breed === 4 ? 0x896166 : white,
+      s * 0.165,
+      -0.188,
+      dog ? 0.728 : 0.66,
+      dog ? 0.251 : 0.28,
+      0.214,
+      dog ? 0.168 : 0.093,
+    );
     oval(head, 0xff7566, s * 0.58, -0.135, 0.605, 0.137, 0.067, 0.048);
 
-    const eye = group(head, s * 0.36, 0.127, 0.707);
+    const eye = group(
+      head,
+      s * 0.36,
+      0.127,
+      breed === 4 || breed === 5 ? 0.741 : 0.707,
+    );
     eyes.push(eye);
     {
       oval(eye, ink, 0, 0, 0, 0.111, 0.166, 0.057);
@@ -259,7 +374,7 @@ function cat(parent, look, gear = {}) {
       oval(eye, white, -0.026, 0.061, 0.052, 0.041);
       oval(eye, white, 0.038, -0.049, 0.057, 0.015);
     }
-    if (!glasses)
+    if (!glasses && !dog)
       oval(
         head,
         dark,
@@ -270,17 +385,18 @@ function cat(parent, look, gear = {}) {
         0.032,
         0.029,
       ).rotation.z = s * -0.22;
-    for (let j = 0; j < 2; j++)
-      stroke(
-        head,
-        ink,
-        [
-          [s * 0.65, -0.119 - j * 0.086, 0.551],
-          [s * 0.824, -0.1 - j * 0.129, 0.562],
-          [s * 1.001, -0.07 - j * 0.181, 0.495],
-        ],
-        0.009,
-      );
+    if (!dog && !rabbit)
+      for (let j = 0; j < 2; j++)
+        stroke(
+          head,
+          ink,
+          [
+            [s * 0.65, -0.119 - j * 0.086, 0.551],
+            [s * 0.824, -0.1 - j * 0.129, 0.562],
+            [s * 1.001, -0.07 - j * 0.181, 0.495],
+          ],
+          0.009,
+        );
 
     const leg = group(body, s * 0.235, 0.48, 0);
     legs.push(leg);
@@ -296,16 +412,36 @@ function cat(parent, look, gear = {}) {
     oval(arm, fur, 0, -0.534, 0, 0.151, 0.171, 0.154);
     oval(arm, fur, -s * 0.098, -0.515, 0.087, 0.07, 0.07, 0.068);
   }
-  if (glasses) shades(head);
+  if (glasses) shades(head, glasses);
   if (gear[5]) cap(head, byId[gear[5]].v);
-  oval(head, ink, 0, -0.115, 0.764, 0.085, 0.057, 0.042);
-  oval(head, 0xffabb8, -0.012, -0.093, 0.795, 0.039, 0.015, 0.011);
+  const snout = group(head, 0, 0, dog ? 0.137 : 0);
+  oval(
+    snout,
+    rabbit ? 0xd77789 : ink,
+    0,
+    -0.115,
+    0.764,
+    dog ? 0.132 : 0.085,
+    dog ? 0.085 : 0.057,
+    dog ? 0.081 : 0.042,
+  );
+  if (dog) oval(snout, 0xff6680, 0, -0.349, 0.768, 0.082, 0.113, 0.053);
+  oval(
+    snout,
+    0xffabb8,
+    -0.012,
+    -0.093,
+    dog ? 0.838 : 0.795,
+    0.039,
+    0.015,
+    0.011,
+  );
   {
-    oval(head, ink, 0, -0.271, 0.751, 0.12, 0.099, 0.034);
-    oval(head, pink, 0, -0.313, 0.777, 0.076, 0.044, 0.014);
+    oval(snout, ink, 0, -0.271, 0.751, 0.12, 0.099, 0.034);
+    oval(snout, pink, 0, -0.313, 0.777, 0.076, 0.044, 0.014);
     for (const s of [-1, 1])
       stroke(
-        head,
+        snout,
         ink,
         [
           [0, -0.148, 0.774],
@@ -342,6 +478,7 @@ function cat(parent, look, gear = {}) {
       activeEmote = 0,
       sitting = false,
       speed = 0,
+      clock = t,
     ) {
       const action = activeEmote ?? 0;
 
@@ -359,7 +496,7 @@ function cat(parent, look, gear = {}) {
         (8 + motion * 6);
       const walk = Math.sin(stride) * motion * (1 - airborne);
       const breathe = Math.sin(t * 3.4 + phase);
-      const beat = Math.sin(t * (8 + (action % 4) * 1.3) + phase),
+      const beat = Math.sin(clock * (8 + (action % 4) * 1.3)),
         hop = danceMix * Math.abs(beat) * (action === 1 ? 0.37 : 0.11);
       const stretch =
         0.046 * airborne - 0.169 * impact + 0.014 * breathe - 0.064 * hit;
@@ -370,7 +507,7 @@ function cat(parent, look, gear = {}) {
       body.rotation.z = 1.53 * tumble + 0.065 * walk + beat * danceMix * 0.135;
       if (sitting) body.position.y += 0.31;
 
-      if (dance && action === 2) spin += dt * 6.28;
+      if (dance && action === 2) spin = clock * pi * 2;
       else spin += Math.atan2(-Math.sin(spin), Math.cos(spin)) * ease;
       body.rotation.y = spin + 0.126 * walk;
       head.rotation.z = 0.041 * breathe - 0.08 * walk + beat * danceMix * 0.137;
@@ -378,6 +515,16 @@ function cat(parent, look, gear = {}) {
         -0.096 * motion + 0.069 * danceMix * beat + 0.073 * impact;
       head.rotation.y = 0.095 * Math.sin(t * 1.72 + phase);
 
+      if (action === 15) {
+        head.rotation.y += danceMix * 0.55 * sin(clock * 9);
+        head.rotation.z += 0.16 * danceMix;
+      }
+      if (action === 17)
+        body.rotation.x += 0.66 * danceMix * (1 - cos(clock * 3)) * 0.5;
+      if (action === 18) {
+        body.rotation.y += 0.86 * danceMix;
+        body.position.x = 0.31 * sin(clock * 3) * danceMix;
+      } else body.position.x = 0;
       tail.rotation.z = 0.155 * Math.sin(t * 4 + phase) - 0.057;
       tail.rotation.y = 0.142 * Math.sin(t * 3 + phase);
 
@@ -419,6 +566,13 @@ function cat(parent, look, gear = {}) {
             ][style] ?? 1;
           arm.rotation.x += danceMix * (style % 2 ? beat * s : -1.07);
           leg.rotation.x += danceMix * beat * s * 0.36;
+        }
+        if (action === 15) pose = 0.56 + s * 0.19;
+        if (action === 16) pose = 1.53 + s * beat * 1.04;
+        if (action === 17) pose = 0.58;
+        if (action === 18) {
+          pose = 1.1 + s * 0.4 * beat;
+          leg.rotation.x += s * 0.62 * beat * danceMix;
         }
         arm.rotation.z =
           s *
@@ -747,13 +901,55 @@ let hero,
   onPick,
   stamped = 0;
 
-export function preview(look, gear = {}) {
+const bubble = new T.Mesh(
+  new T.SphereGeometry(1.94, 28, 16),
+  new T.MeshPhongMaterial({
+    color: 0x91ddff,
+    transparent: true,
+    opacity: 0.27,
+    depthWrite: false,
+    shininess: 95,
+  }),
+);
+function defeat(c, v, t) {
+  const u = T.MathUtils.smoothstep(t, 0.18, 2.1);
+  if (v === 0) c.body.rotation.x += u * 0.75;
+  if (v === 1) {
+    c.root.position.y += u * u * 5 - 0.3 * sin(u * pi);
+    c.body.rotation.x -= u * 2 * pi;
+  }
+  if (v === 2) {
+    c.root.rotation.y += u * pi * 6;
+    c.root.position.y += 1.4 * u;
+    c.body.rotation.z += 0.48 * sin(u * pi);
+  }
+  if (v === 3) {
+    c.root.add(bubble);
+    bubble.position.y = 1.68;
+    bubble.visible = true;
+    bubble.scale.setScalar(Math.min(1, u * 7));
+    c.root.position.y += 2.6 * u;
+    c.root.position.x += 0.55 * sin(t * 4) * u;
+  }
+  c.root.scale.multiplyScalar(
+    1 - 0.999 * T.MathUtils.smoothstep(t, 1.74, 2.34),
+  );
+}
+let demo, played;
+export function preview(look, gear = {}, slot) {
+  demo = byId[gear[slot]];
+  played = performance.now() / 1000;
+
   if (hero) stage.remove(hero.root);
   hero = cat(stage, look, gear);
   hero.root.scale.setScalar(1.1);
 }
 canvas.onpointerdown = (e) => {
   drag = true;
+  if (room?.phase === "vote") {
+    drag = false;
+    return;
+  }
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
@@ -803,6 +999,8 @@ export function elapsed() {
 const faceAngle = (i) => (2 * pi * i) / room.players.length;
 const eyeAt = (a, r, y) => V(-Math.sin(a) * r, y, -Math.cos(a) * r);
 export function update(next, id, select = "", pick) {
+  for (const [key, v] of Object.entries(next?.models || {}))
+    byId[key] ??= { v };
   const prevRoom = room;
   room = next;
   if (
@@ -898,7 +1096,8 @@ export function shot() {
 }
 const ray = new T.Raycaster();
 canvas.addEventListener("click", (e) => {
-  if (room?.phase !== "vote" || !onPick) return;
+  if (room?.phase !== "vote" || document.querySelector(".ballot") || !onPick)
+    return;
   const b = canvas.getBoundingClientRect();
   ray.setFromCamera(
     {
@@ -907,7 +1106,17 @@ canvas.addEventListener("click", (e) => {
     },
     camera,
   );
-  const hit = ray.intersectObjects(actors.children, true)[0];
+  const hit = ray.intersectObjects(
+    [...cast]
+      .filter(
+        ([id, c]) =>
+          id !== me &&
+          c.root.visible &&
+          !room.players.find((q) => q.id === id)?.out,
+      )
+      .map(([, c]) => c.root),
+    true,
+  )[0];
   if (!hit) return;
   let q = hit.object;
   while (q.parent !== actors) q = q.parent;
@@ -986,6 +1195,7 @@ function frame(ms) {
   const roaming = !menu && ["lobby", "arrival"].includes(room.phase);
   hall.visible = !roaming;
   if (mansion) mansion.root.visible = roaming;
+  bubble.visible = false;
   confetti.visible = mist.visible = revealEyes.visible = embers.visible = false;
   const verdict = room?.phase === "verdict",
     final = ["victory", "end"].includes(room?.phase),
@@ -1077,7 +1287,25 @@ function frame(ms) {
     scene.fog.density = 0.021;
     if (hero) {
       hero.root.rotation.y = turn + Math.sin(t * 0.8) * 0.076;
-      hero.animate(t, false, false, false, dt, 0, 0, 0, 0);
+      const age = (ms / 1000 - played) % 3.1,
+        show = demo?.slot === 7 || demo?.slot === 8;
+      hero.root.position.set(0, 0, 0);
+      hero.root.scale.setScalar(1.1);
+      hero.animate(
+        t,
+        false,
+        show && age < 2.6,
+        false,
+        dt,
+        0,
+        0,
+        0,
+        demo?.v || 0,
+        false,
+        0,
+        age,
+      );
+      if (demo?.slot === 9 && age < 2.48) defeat(hero, demo.v, age);
     }
     const tight = a < 1.09;
     const dist = tight ? Math.max(14.55, 5.4 / a) : 8.98;
@@ -1095,7 +1323,11 @@ function frame(ms) {
   } else {
     const fast = 1 - Math.exp(-4.25 * dt);
     // Across the table, a cut is easier to read than a rapid orbit.
-    if (info.plan && focus && previousSuspect && previousSuspect !== info.focus)
+    if (
+      focus &&
+      (room.phase === "intro" ||
+        (info.plan && previousSuspect && previousSuspect !== info.focus))
+    )
       yaw = focus.angle;
     previousSuspect = info.plan && info.focus;
     const delta = focus ? focus.angle - yaw : 0;
@@ -1206,7 +1438,7 @@ function frame(ms) {
     const win = final && (room.winner === "Impostor") === spy;
     const gesture = win || removed || spy || draw?.to === p.id;
     const em = win
-      ? Math.round(c.angle * 7) % 4
+      ? (byId[p.gear[8]]?.v ?? 1)
       : spy
         ? 11
         : removed
@@ -1220,11 +1452,11 @@ function frame(ms) {
       continue;
     }
     c.root.position.copy(eyeAt(c.angle, radius, 0.49));
-    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, !(spy && bad));
+    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, !(spy && bad), 0, t0);
     c.root.scale.setScalar(p.out && !spy && !removed && !win ? 0.74 : 1);
     c.root.position.y =
-      (win && !spy
-        ? 0.495 + 0.29 * Math.max(0, Math.sin(t * 5 + c.angle))
+      (win && !spy && em === 1
+        ? 0.495 + 0.29 * Math.max(0, Math.sin(t0 * 5 + c.angle))
         : 0.495) +
       (high ? 0.055 : 0) +
       (spy && win ? 0.11 * Math.sin(t0 * 4) : 0);
@@ -1243,11 +1475,16 @@ function frame(ms) {
       c.body.rotation.z += 0.028 * sin(35 * t0);
       c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.19));
     }
+    if (removed && t0 < 0.45)
+      c.root.scale.multiplyScalar(
+        0.001 + 0.999 * T.MathUtils.smoothstep(t0, 0, 0.45),
+      );
+    if (info.question && high && t0 > info.plan.total / 1000 - 2.44)
+      defeat(c, byId[p.gear[9]]?.v || 0, t0 - info.plan.total / 1000 + 2.44);
     if (removed && !spy) {
       c.head.rotation.y += 0.34 * sin(t0 * 7);
       c.head.rotation.x += 0.22;
       c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.42));
-      c.root.scale.setScalar(1 - T.MathUtils.smoothstep(t0, 2.12, 3.74));
     }
     if (spy && bad) {
       const u = room.phase === "end" ? 1 : T.MathUtils.smoothstep(t0, 0, 1.39);
@@ -1260,6 +1497,10 @@ function frame(ms) {
       );
       c.root.rotation.y = c.angle + 0.22 * sin(t0 * 2);
     }
+    if (removed && !spy)
+      c.root.scale.multiplyScalar(
+        1 - 0.999 * T.MathUtils.smoothstep(t0, 2.1, 3.8),
+      );
     if (spy && red) {
       if (revealEyes.parent !== c.head) c.head.add(revealEyes);
       revealEyes.visible = bad || t0 > 0.42;
@@ -1300,6 +1541,10 @@ function frame(ms) {
       ? room.votes.slice(0, info.visible).filter((v) => v.to === p.id).length
       : 0;
     const label =
+      (room.phase === "discuss" &&
+      room.since + elapsed() - p.reaction?.at < 2350
+        ? p.reaction.icon + " "
+        : "") +
       (count ? "♦ " + count + "  " : "") +
       (p.out
         ? "× "
@@ -1311,6 +1556,11 @@ function frame(ms) {
               ? "✓ "
               : "") +
       p.name;
+    tag.classList.toggle(
+      "reacting",
+      room.phase === "discuss" &&
+        room.since + elapsed() - p.reaction?.at < 2350,
+    );
     if (tag.textContent !== label) tag.textContent = label;
     tag.classList.toggle("selected", picked === p.id || p.id === draw?.to);
     tag.classList.toggle(
@@ -1333,81 +1583,3 @@ function frame(ms) {
 scene.background = new T.Color(0x110e21);
 scene.fog = new T.FogExp2(0x150f23, 0.022);
 requestAnimationFrame(frame);
-// Render a single isolated garment per frame. Share geometry, materials and GPU context.
-const photos = new Map();
-let target;
-function photograph({ id, slot, v }) {
-  const size = 160,
-    studio = new T.Scene(),
-    mannequin = new T.Group();
-  studio.add(mannequin, new T.HemisphereLight(0xfffaff, 0x9282b9, 1.8));
-  for (const [x, y, z, c] of [
-    [-2, 4, 3, 0xffeee0],
-    [2, 2, -2, 0xaabaff],
-  ]) {
-    const lamp = new T.DirectionalLight(c, 2.4);
-    lamp.position.set(x, y, z);
-    studio.add(lamp);
-  }
-  if (slot === 0) tailoredTop(mannequin, v, 0x181a24);
-  if (slot === 13) dressBody(mannequin);
-  if (slot === 5) cap(mannequin, v);
-  if (slot === 6) shades(mannequin);
-  for (const s of [-1, 1]) {
-    const arm = group(mannequin, 0.46 * s, 1.129, 0),
-      leg = group(mannequin, 0.235 * s, 0.48, 0);
-    arm.rotation.z = s * 0.48;
-    if (slot === 0) armwear(arm, v);
-    if (slot === 13) dressLimbs(arm, leg);
-    if (slot === 1) legwear(leg, v, s);
-    if (slot === 2) footwear(leg, v);
-  }
-  mannequin.rotation.set(slot === 5 ? 0.24 : 0.12, -0.36, 0);
-  const box = new T.Box3().setFromObject(mannequin),
-    extent = box.getSize(new T.Vector3());
-  mannequin.position.sub(box.getCenter(new T.Vector3()));
-  const d = Math.max(extent.x, extent.y) * 0.55;
-  const lens = new T.OrthographicCamera(-d, d, d, -d, 0.01, 10);
-  lens.position.z = 4;
-  target ??= new T.WebGLRenderTarget(size, size, {
-    samples: 2,
-    colorSpace: T.SRGBColorSpace,
-  });
-  const pixels = new Uint8Array(size * size * 4),
-    prev = renderer.getRenderTarget();
-  try {
-    renderer.setRenderTarget(target);
-    renderer.render(studio, lens);
-    renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
-  } finally {
-    renderer.setRenderTarget(prev);
-  }
-  const tile = document.createElement("canvas");
-  tile.width = tile.height = size;
-  const ctx = tile.getContext("2d"),
-    im = ctx.createImageData(size, size);
-  for (let y = 0; y < size; y++)
-    im.data.set(
-      pixels.subarray(y * size * 4, (y + 1) * size * 4),
-      (size - y - 1) * size * 4,
-    );
-  ctx.putImageData(im, 0, 0);
-  photos.set(id, tile.toDataURL());
-}
-export function fillTiles(container) {
-  const queue = [];
-  for (const img of container.querySelectorAll("img[data-photo]")) {
-    const id = +img.dataset.photo;
-    if (photos.has(id)) img.src = photos.get(id);
-    else queue.push(img);
-  }
-  const step = () => {
-    const img = queue.shift();
-    if (!img?.isConnected) return;
-    const id = +img.dataset.photo;
-    if (!photos.has(id)) photograph(byId[id]);
-    img.src = photos.get(id);
-    if (queue.length) requestAnimationFrame(step);
-  };
-  if (queue.length) requestAnimationFrame(step);
-}

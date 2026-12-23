@@ -198,7 +198,13 @@ async function match(size) {
       await all("end");
       check();
       assert.equal(host.room.winner, size === 3 ? "Impostor" : "Zivilisten");
-      assert(team.every((c) => c.profile.chests.length === 4));
+      assert(
+        team.every(
+          (c) =>
+            c.profile.chests.length === 4 + c.room.prizes.length &&
+            c.room.solution === word,
+        ),
+      );
       console.log(size, "winner", host.room.winner);
       if (size === 3) {
         host.send("again");

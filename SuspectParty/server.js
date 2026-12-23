@@ -1,4 +1,4 @@
-import { migrate } from "./rules.js";
+import { migrate, earn, milestones } from "./rules.js";
 import { spawn, step, seats, editPlan } from "./motion.js";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
@@ -9,9 +9,19 @@ import { WebSocketServer } from "ws";
 import { defaultLook, introLength } from "./shared.js";
 import { scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { earned, defaults, drops, dropCount } from "./party.js";
+import {
+  earned,
+  defaults,
+  byId,
+  reactions,
+  boxes,
+  rarity,
+  groups,
+  titles,
+} from "./party.js";
 import { unpack, equip } from "./rules.js";
 const words = JSON.parse(readFileSync("words.json", "utf8"));
+words.Anime.push(...words["Anime · Serien"], ...words["Anime · Figuren"]);
 const totals = Object.fromEntries(
   Object.entries(words).map(([k, a]) => [k, a.length]),
 );
@@ -57,7 +67,7 @@ for (const path of [
   "index.html",
   "ui.js",
   "voice.js",
-  "party.js",
+
   "locale.js",
   "expansion.js",
   "world.js",
@@ -66,6 +76,7 @@ for (const path of [
   "noir.js",
   "wardrobe.js",
   "locker.js",
+  "wild.css",
   "update.css",
   "shared.js",
   "style.css",
@@ -85,20 +96,42 @@ for (const path of [
         : "";
   files.set("/" + path, readFileSync(prefix + path));
 }
+// The full catalogue stays on the server. Only send descriptions and image links for owned items.
+files.set(
+  "/party.js",
+  Buffer.from(
+    "export const byId={}, items=[];" +
+      Object.entries({ boxes, rarity, groups, titles, reactions })
+        .map(([k, v]) => "export const " + k + "=" + JSON.stringify(v) + ";")
+        .join(""),
+  ),
+);
+const tiles = new Map();
+for (const [id, png] of Object.entries(
+  JSON.parse(readFileSync("previews.json", "utf8")),
+)) {
+  const path = "/tile/" + randomBytes(12).toString("hex") + ".png";
+  tiles.set(+id, path);
+  files.set(path, Buffer.from(png, "base64"));
+}
+for (const id of Object.keys(byId))
+  if (!tiles.has(+id)) throw Error("Missing preview " + id);
 const server = createServer((req, res) => {
   let path = req.url.split("?")[0];
   if (path === "/") path = "/index.html";
   if (!files.has(path)) return res.writeHead(404).end();
   res.writeHead(200, {
-    "Content-Type": path.endsWith(".jpg")
-      ? "image/jpeg"
-      : path.endsWith(".js")
-        ? "text/javascript"
-        : path.endsWith(".woff2")
-          ? "font/woff2"
-          : path.endsWith(".css")
-            ? "text/css"
-            : "text/html",
+    "Content-Type": path.endsWith(".png")
+      ? "image/png"
+      : path.endsWith(".jpg")
+        ? "image/jpeg"
+        : path.endsWith(".js")
+          ? "text/javascript"
+          : path.endsWith(".woff2")
+            ? "font/woff2"
+            : path.endsWith(".css")
+              ? "text/css"
+              : "text/html",
     "X-Content-Type-Options": "nosniff",
   });
   res.end(files.get(path));
@@ -194,7 +227,11 @@ async function authenticate(s, m) {
       online.set(a.id, s);
     }
     send(s, { token: s.profile.token, authenticated: true });
+    const gifts = milestones(s.profile);
+    if (gifts.length) save(s.profile);
     profile(s);
+    if (gifts.length) send(s, { gifts });
+    resumeSeat(s);
   } catch (e) {
     console.error(e.message);
     error(s, "Konto konnte nicht geladen werden");
@@ -207,15 +244,31 @@ function collection(s, m) {
   const a = s.profile,
     k = m.type;
   if (k === "open") {
-    const item = unpack(a, m.index);
+    if (m.seq !== a.crateSeq) return error(s, "Kiste bereits verarbeitet");
+    const before = a.coins,
+      item = unpack(a, m.index);
     if (item === undefined) return error(s, "Keine ungeöffneten Gegenstände");
+    a.crateSeq++;
     save(a);
     profile(s);
-    return send(s, { drop: item });
+    return send(s, { drop: item, coins: a.coins - before });
   }
 
   if (k === "title") a.title = earned(a).includes(m.title) ? m.title : "";
   if (k === "edit") {
+    const setName = clean(m.outfit, 24),
+      old = clean(m.replace, 24);
+    if (m.removeSet) {
+      a.outfits = a.outfits.filter((o) => o.name !== m.removeSet);
+      save(a);
+      return profile(s);
+    }
+    if (
+      setName &&
+      a.outfits.length >= 5 &&
+      !a.outfits.some((o) => o.name === old || o.name === setName)
+    )
+      return error(s, "Maximal fünf Sets");
     if (!a.login) a.name = clean(m.name, 16) || a.name;
     if (
       Array.isArray(m.look) &&
@@ -227,8 +280,8 @@ function collection(s, m) {
     if (m.gear) a.gear = equip(a, m.gear);
     const name = clean(m.outfit, 24);
     if (name) {
-      a.outfits = a.outfits.filter((o) => o.name !== name);
-      if (a.outfits.length < 12)
+      a.outfits = a.outfits.filter((o) => o.name !== name && o.name !== old);
+      if (a.outfits.length < 5)
         a.outfits.push({ name, look: a.look, gear: a.gear });
     }
   }
@@ -249,6 +302,7 @@ function profile(s) {
   send(s, {
     profile: {
       ...p,
+      owned: p.inventory.map((id) => ({ ...byId[id], image: tiles.get(id) })),
       earned: earned(p),
       totals,
       contacts: [...p.friends, ...p.requests].map((id) => ({
@@ -276,6 +330,13 @@ const talks = (r, p) =>
 function state(r) {
   const results = ["victory", "end"].includes(r.phase),
     shown = ["reveal", "verdict", "victory", "end"].includes(r.phase);
+  const models = Object.fromEntries(
+    r.players.flatMap((q) =>
+      [...Object.values(q.gear), q.gesture?.id]
+        .filter((id) => byId[id])
+        .map((id) => [id, byId[id].v]),
+    ),
+  );
   for (const p of connected(r)) {
     const priv = !["lobby", "arrival", "intro"].includes(r.phase);
     const impostor = p.id === r.impostor;
@@ -283,6 +344,7 @@ function state(r) {
       p.s.profile.blocked.includes(q.id) || q.s?.profile.blocked.includes(p.id);
     const message = {
       code: r.code,
+      models,
       host: r.host,
       phase: r.phase,
       seq: r.seq,
@@ -311,6 +373,8 @@ function state(r) {
         speaking: talks(r, q),
         out: q.out,
         voted: q.vote != null,
+        gesture: q.gesture,
+        reaction: q.reaction,
       })),
       ...(shown ? { votes: r.ballots } : {}),
       ...(["verdict", "victory", "end"].includes(r.phase)
@@ -326,6 +390,10 @@ function state(r) {
             winner: r.winner,
             reward: p.reward,
             gained: p.gained,
+            solution: r.word,
+            prizes: p.prizes,
+            unlocks: p.unlocks,
+            labels: p.labels,
           }
         : {}),
     };
@@ -362,7 +430,10 @@ function lobby(r) {
   phase(r, "lobby");
 }
 function start(r) {
-  const categories = r.topic === "Alle" ? Object.keys(words) : [r.topic];
+  const categories =
+    r.topic === "Alle"
+      ? Object.keys(words).filter((k) => !k.startsWith("Anime ·"))
+      : [r.topic];
   const category = categories[randomInt(categories.length)];
   let bag = r.bags.get(category);
   if (!bag?.length) {
@@ -380,6 +451,16 @@ function start(r) {
       vote: null,
       reward: null,
       gained: 0,
+      correct: false,
+      received: 0,
+      ballots: 0,
+      closeCall: false,
+      removedByVote: false,
+      labels: [],
+      prizes: [],
+      unlocks: [],
+      reaction: null,
+      gesture: null,
     });
   Object.assign(r, {
     category,
@@ -401,6 +482,7 @@ function newRound(r) {
   r.ballots = [];
   r.clues = [];
   r.chat = [];
+  for (const p of r.players) p.reaction = null;
   r.removed = null;
   for (const p of r.players) p.vote = null;
   phase(r, "hint", 20000);
@@ -443,10 +525,24 @@ function reveal(r) {
         ? "skip"
         : "out";
   r.removed = r.reason === "out" ? top[0] : null;
+  for (const p of alive) {
+    p.ballots++;
+    const count = counts.get(p.id) || 0;
+    p.received += count;
+    if (p.id === r.removed) p.removedByVote = true;
+    else if (r.removed && count && count === top[1] - 1) p.closeCall = true;
+    const a = p.s?.profile || lookup(p.id);
+    if (p.vote === r.impostor) {
+      p.correct = true;
+      a.streak = (a.streak || 0) + 1;
+    } else a.streak = 0;
+    save(a);
+  }
   phase(r, "reveal", editPlan(r.ballots).total);
 }
 function checkWin(r) {
-  if (r.phase === "end" || r.phase === "lobby") return false;
+  if (r.phase === "victory" || r.phase === "end" || r.phase === "lobby")
+    return false;
   const left = active(r);
   const won = !left.some((q) => q.id === r.impostor)
     ? "Zivilisten"
@@ -463,13 +559,7 @@ function checkWin(r) {
     const stat = (a.stats[0] ??= { games: 0, wins: 0 });
     stat.games++;
     stat.wins += +win;
-    p.gained = win ? 35 : 15;
-    a.xp += p.gained;
-    if (spy && win) a.bluffs++;
-    if (win && !spy && p.vote === r.impostor) a.caught++;
-    p.reward = win ? (spy ? 2 : 1) : 0;
-    if (dropCount(a) < drops.length) a.chests.push(p.reward);
-    else delete p.reward;
+    earn(a, p, win, spy);
     save(a);
     if (p.s) profile(p.s);
   }
@@ -544,6 +634,14 @@ function leave(s, explicit) {
   } else state(r);
   if (!r.players.length) rooms.delete(r.code);
 }
+function resumeSeat(s, code) {
+  const pending = [...rooms.values()].find((r) =>
+    r.players.some(
+      (x) => x.id === s.profile.id && !x.gone && x.expire > Date.now(),
+    ),
+  );
+  if (pending || code) join(s, pending || rooms.get(code));
+}
 function join(s, r) {
   if (!r || s.room) return error(s, "Raum nicht gefunden");
   const a = s.profile;
@@ -563,6 +661,7 @@ function join(s, r) {
     p.pos = spawn(r.players);
     r.players.push(p);
   }
+  if (p.expire && p.expire <= Date.now()) depart(r, p);
   if (p.gone || p.s) return error(s, "Platz nicht verfügbar");
   r.host ??= a.id;
   s.room = r;
@@ -601,11 +700,14 @@ function action(s, m) {
     }
     Object.assign(p, { ...defaults(), ...p });
     s.profile = p;
+    migrate(p);
+    const gifts = milestones(p);
     save(p);
     online.set(p.id, s);
     send(s, { token: p.token });
     profile(s);
-    if (m.resume) join(s, rooms.get(m.resume));
+    if (gifts.length) send(s, { gifts });
+    resumeSeat(s, m.resume);
     return;
   }
   const r = s.room,
@@ -706,6 +808,29 @@ function action(s, m) {
       join(s, r);
     }
     return;
+  }
+  if (
+    k === "gesture" &&
+    r.phase === "lobby" &&
+    byId[m.id]?.slot === 7 &&
+    a.inventory.includes(m.id) &&
+    Date.now() - (p.gesture?.at || 0) > 2600
+  ) {
+    p.gesture = { id: m.id, at: Date.now() };
+    a.dances++;
+    save(a);
+    return state(r);
+  }
+  if (
+    k === "react" &&
+    r.phase === "discuss" &&
+    !p.out &&
+    Number.isInteger(m.index) &&
+    reactions[m.index] &&
+    Date.now() - (p.reaction?.at || 0) > 4000
+  ) {
+    p.reaction = { icon: reactions[m.index], at: Date.now() };
+    return state(r);
   }
   if (r.phase === "lobby" && k === "walk") {
     if (
@@ -921,7 +1046,7 @@ setInterval(() => {
       s.ping();
     }
   }
-}, 15000);
+}, 7000);
 server.listen(
   Number(process.env.PORT || 3210),
   process.env.HOST || (process.env.RENDER ? "0.0.0.0" : "127.0.0.1"),

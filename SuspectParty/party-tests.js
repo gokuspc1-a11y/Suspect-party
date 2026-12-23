@@ -8,8 +8,8 @@ import { setTimeout as delay } from "node:timers/promises";
 import assert from "node:assert/strict";
 import WebSocket from "ws";
 
-import { items, tuxedo, drops, freeIds } from "./party.js";
-import { unpack, migrate, equip } from "./rules.js";
+import { items, tuxedo, drops, freeIds, poolFor } from "./party.js";
+import { unpack, migrate, equip, milestones, earn } from "./rules.js";
 
 // Existing saves may mix the indexed appearance array and the old crate slots.
 const oldLook = [3, 1, 1, 1, 1, 3, 1, 4, 5, 4, 2, 2, 3];
@@ -37,7 +37,8 @@ assert.deepEqual(equip(migrated, { 0: 260, 99: 9, 7: 245 }), { 0: 245 });
 const snapshot = structuredClone(migrated);
 migrate(migrated);
 assert.deepEqual(migrated, snapshot);
-for (const kind of [0, 1, 2]) {
+for (const kind of [0, 1, 2, 3]) {
+  const drops = poolFor(kind);
   const p = {
     inventory: [...freeIds],
     chests: Array(drops.length + 1).fill(kind),
@@ -46,10 +47,26 @@ for (const kind of [0, 1, 2]) {
     const id = unpack(p, 0);
     assert(drops.some((it) => it.id === id));
   }
+  assert.equal(unpack(p, 0), -1);
+  assert(p.coins > 0);
   assert.equal(unpack(p, 0), undefined);
-  assert.deepEqual(p.chests, [kind]);
-  assert.equal(new Set(p.inventory).size, items.length);
+  assert.deepEqual(p.chests, []);
+  assert.equal(new Set(p.inventory).size, freeIds.length + drops.length);
 }
+const achiever = {
+  stats: { 0: { games: 50 } },
+  inventory: [],
+  honours: [],
+  chests: [],
+  bluffs: 9,
+  streak: 5,
+  xp: 890,
+};
+const award = {};
+earn(achiever, award, true, true);
+assert.deepEqual(award.unlocks, [286, 287, 288, 289]);
+assert.deepEqual(milestones(achiever), []);
+assert.deepEqual(award.prizes, [2, 3]);
 const dir = mkdtempSync(join(tmpdir(), "sp2-"));
 let server;
 async function start() {
@@ -97,15 +114,18 @@ try {
   assert.equal(first.profile.xp, 0);
   first.send("edit", { gear: { 13: tuxedo } });
   await wait(() => first.profile.gear[13] === tuxedo);
-  assert.deepEqual(first.profile.chests, [0, 1, 2]);
+  assert.deepEqual(first.profile.chests, [0, 1, 2, 3]);
   const legacyGuest = await client();
   const account = { login: "TestCat", password: "test-password-only" };
   const id = first.profile.id;
   first.send("register", account);
   await wait(() => first.authenticated);
   assert.equal(first.profile.id, id);
-  first.send("open", { index: 1 });
+  first.send("open", { index: 1, seq: 0 });
+  first.send("open", { index: 1, seq: 0 });
   await wait(() => first.drop != null);
+  assert.equal(first.profile.crateSeq, 1);
+  assert.equal(first.profile.chests.length, 3);
   const item = first.drop;
   first.send("edit", {
     outfit: "Alpha",

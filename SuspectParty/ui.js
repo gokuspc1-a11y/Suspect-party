@@ -5,7 +5,7 @@ import { preview, quality, update, elapsed, shot } from "./world.js";
 import { mix, unlock, cue } from "./audio.js";
 import { voiceChat } from "./voice.js";
 import { mount } from "./expansion.js";
-import { boxes } from "./party.js";
+import { boxes, byId, reactions, items } from "./party.js";
 import { language, tr } from "./locale.js";
 
 const $ = (id) => document.getElementById(id);
@@ -126,6 +126,7 @@ function drawProfile() {
   if (!room && screen !== "edit") preview(profile.look, profile.gear);
   if (screen === "friends") friends();
 }
+let retries = 0;
 function connect() {
   ws = new WebSocket(location.origin.replace(/^http/, "ws"));
   ws.onopen = () => send("hello", { token: guest || storage.token, resume });
@@ -145,7 +146,15 @@ function connect() {
     const m = JSON.parse(e.data);
 
     if (m.moves) return moves(room, m.moves);
-    if (m.drop != null) extras.drop(m.drop);
+    if (m.drop != null) extras.drop(m.drop, m.coins);
+    if (m.gifts?.length)
+      notice(
+        "✦ Geheimnis gelüftet · " +
+          m.gifts
+            .map((id) => byId[id]?.name)
+            .filter(Boolean)
+            .join(", "),
+      );
     if (m.authenticated) {
       close();
       notice("✓ " + tr("Konto"));
@@ -154,6 +163,14 @@ function connect() {
       delete storage.token;
       delete sessionStorage.guest;
       location.reload();
+      return;
+    }
+    if (
+      m.duplicate &&
+      (resume || storage.hasSeat) &&
+      !duplicate &&
+      retries++ < 12
+    ) {
       return;
     }
     if (m.duplicate) {
@@ -167,6 +184,7 @@ function connect() {
     }
     if (m.signal) voice.signal(m.signal);
     if (m.token) {
+      retries = 0;
       $("status").classList.remove("offline");
       if (guest) {
         guest = sessionStorage.guest = m.token;
@@ -175,6 +193,8 @@ function connect() {
     }
     if (m.profile) {
       profile = m.profile;
+      items.splice(0, items.length, ...profile.owned);
+      for (const it of items) byId[it.id] = it;
       drawProfile();
     }
     if (m.error) {
@@ -223,6 +243,7 @@ function connect() {
       if (room?.phase === "lobby" && m.room.phase !== "lobby") close();
       room = m.room;
       resume = sessionStorage.room = room.code;
+      if (!guest) storage.hasSeat = "yes";
       drawRoom();
     }
     if (m.left) exitRoom();
@@ -231,6 +252,7 @@ function connect() {
 function exitRoom() {
   voice.stop();
   room = null;
+  if (!guest) delete storage.hasSeat;
   resume = null;
   sessionStorage.removeItem("room");
   history.replaceState(null, "", location.pathname);
@@ -297,7 +319,19 @@ function friends() {
     "friends",
   );
 }
-let selected = "",
+let lost = false;
+const board = document.querySelector("canvas");
+board.addEventListener("webglcontextlost", (e) => {
+  e.preventDefault();
+  lost = true;
+  if (room?.phase === "vote") drawRoom();
+});
+board.addEventListener("webglcontextrestored", () => {
+  lost = false;
+  if (room?.phase === "vote") drawRoom();
+});
+let showList = false,
+  selected = "",
   phaseKey = "",
   lastCue = "",
   lastTick = "",
@@ -308,6 +342,9 @@ const playerName = (id) => esc(find(id)?.name || "–");
 const mine = () => find(profile.id);
 const owns = () => room.host === profile.id;
 const hud = $("hud");
+window.addEventListener("resize", () => {
+  if (room?.phase === "vote") drawRoom();
+});
 function pick(id) {
   if (
     room?.phase !== "vote" ||
@@ -459,9 +496,15 @@ function drawRoom() {
   const p = mine(),
     name = r.phase;
   if (changed) {
+    if (name === "victory" && r.unlocks?.some((i) => byId[i]?.name))
+      notice(
+        "✦ Geheimnis gelüftet · " +
+          r.unlocks.map((id) => byId[id].name).join(", "),
+      );
     lastIntro = "";
     phaseKey = key;
     selected = "";
+    showList = false;
     lastCue = "";
     privatelyShown = false;
     if (screen) close();
@@ -508,7 +551,8 @@ function drawRoom() {
     title +
     '</b><strong id="timer"></strong></div>';
   let html = "";
-  if (name === "lobby") html = roster();
+  if (name === "lobby")
+    html = roster() + btn("gestures", "G · Emotes", "gestureBtn");
   if (name === "arrival")
     html = '<div class="intro"><div id="caption"></div></div>';
   if (name === "intro")
@@ -536,13 +580,45 @@ function drawRoom() {
       hints() +
       '<section class="conversation glass"><div id="messages"></div>' +
       (p.out
+        ? ""
+        : '<div class="reactions">' +
+          reactions.map((x, i) => btn("react", x, "", i)).join("") +
+          "</div>") +
+      (p.out
         ? "<small>Du schaust zu</small>"
         : '<form id="chat"><input placeholder="Diskutieren …" maxlength="150" autocomplete="off" required><button aria-label="Senden">➤</button></form>') +
       "</section>";
-  if (name === "vote")
+  if (name === "vote") {
+    const list =
+      lost ||
+      showList ||
+      matchMedia("(pointer:coarse),(max-width:900px),(max-height:550px)")
+        .matches;
     html =
       top("Abstimmung") +
-      hints() +
+      (list && !p.voted && !p.out
+        ? '<div class="ballot glass">' +
+          r.players
+            .map((q, i) =>
+              q.id === p.id || q.out
+                ? ""
+                : '<button data-a="candidate" aria-pressed="' +
+                  (q.id === selected) +
+                  '" data-id="' +
+                  q.id +
+                  '"><b style="color:' +
+                  colors[q.look[0]] +
+                  '">' +
+                  (i + 1) +
+                  "</b><span>" +
+                  esc(q.name) +
+                  "<small>" +
+                  esc(r.clues.find((c) => c.id === q.id)?.text || "–") +
+                  "</small></span></button>",
+            )
+            .join("") +
+          "</div>"
+        : hints()) +
       '<div class="dock glass">' +
       (p.out
         ? "Du schaust zu"
@@ -553,9 +629,12 @@ function drawRoom() {
                 playerName(selected) +
                 "</strong>" +
                 btn("confirmVote", "Bestätigen", "primary")
-              : "<span>Figur wählen</span>") +
+              : list
+                ? ""
+                : btn("votelist", "Spielerliste")) +
             btn("skipVote", "Überspringen")) +
       "</div>";
+  }
   if (["hint", "discuss", "vote"].includes(name))
     html += '<button class="peek" data-a="peek">Meine Rolle</button>';
   if (name === "reveal")
@@ -612,12 +691,37 @@ function drawRoom() {
       "</b>" +
       " · " +
       esc(r.category) +
+      " · <b>" +
+      esc(r.solution) +
+      "</b>" +
       " · " +
       r.round +
       " Rd." +
       (r.gained ? " · +" + r.gained + " XP" : "") +
-      (r.reward != null ? "　·　" + boxes[r.reward] + "-Kiste" : "") +
       "</span>" +
+      '<div class="xpLine">Level ' +
+      (1 + Math.floor(profile.xp / 100)) +
+      " · " +
+      (profile.xp % 100) +
+      ' / 100 XP<progress max="100" value="' +
+      (profile.xp % 100) +
+      '"></progress></div>' +
+      (r.prizes?.length
+        ? "<small>▣ " + r.prizes.map((i) => boxes[i]).join(" · ") + "</small>"
+        : "") +
+      (r.unlocks?.some((i) => byId[i]?.name)
+        ? "<b>✦ " +
+          r.unlocks
+            .map((i) => byId[i]?.name)
+            .filter(Boolean)
+            .join(" · ") +
+          "</b>"
+        : "") +
+      (r.labels?.length
+        ? '<div class="awards">' +
+          r.labels.map((t) => "<span>" + esc(t) + "</span>").join("") +
+          "</div>"
+        : "") +
       (r.votes?.length ? btn("results", "Stimmen ansehen", "minor") : "") +
       (owns()
         ? '<div class="pair">' +
@@ -629,10 +733,13 @@ function drawRoom() {
   const input = hud.querySelector("input"),
     draftText = changed ? "" : input?.value,
     focus = input && input === document.activeElement;
+  const ballotY = hud.querySelector(".ballot")?.scrollTop || 0;
   const scroll = hud.querySelector(".roster")?.scrollTop || 0;
   if (hud.dataset.markup !== html || changed) {
     hud.innerHTML = html;
     hud.dataset.markup = html;
+    if (hud.querySelector(".ballot"))
+      hud.querySelector(".ballot").scrollTop = ballotY;
     const next = hud.querySelector("input");
     if (next && draftText) next.value = draftText;
     if (
@@ -661,6 +768,12 @@ function timeline() {
     0,
     Math.ceil((room.until - room.since - ms) / 1000),
   );
+  if (room.phase === "discuss") {
+    const disabled = room.since + ms - mine().reaction?.at < 4000;
+    document
+      .querySelectorAll(".reactions button")
+      .forEach((b) => (b.disabled = disabled));
+  }
   if ($("timer")) {
     $("timer").textContent = remaining + " s";
     if (remaining > 0 && remaining <= 5 && lastTick !== phaseKey + remaining) {
@@ -749,6 +862,40 @@ setInterval(timeline, 60);
 
 function doAction(a, id) {
   switch (a) {
+    case "react":
+      return send("react", { index: +id });
+    case "gestures": {
+      if (room?.phase !== "lobby") return;
+      const fav = profile.gear[7] ?? 275,
+        choices = profile.inventory
+          .filter((i) => byId[i]?.slot === 7)
+          .sort((a, b) => Number(b === fav) - Number(a === fav));
+      panel(
+        "Emotes",
+        '<div class="orbit">' +
+          choices
+            .map(
+              (i, n) =>
+                '<button data-a="perform" data-id="' +
+                i +
+                '" style="--a:' +
+                (n * 360) / choices.length +
+                'deg"><img src="' +
+                byId[i].image +
+                '" >' +
+                (fav === i ? "★ " : "") +
+                byId[i].name +
+                "</button>",
+            )
+            .join("") +
+          "</div>",
+        "gestures",
+      );
+      return;
+    }
+    case "perform":
+      send("gesture", { id: +id });
+      return close();
     case "close":
       return close();
     case "play":
@@ -828,6 +975,11 @@ function doAction(a, id) {
       );
     case "peek":
       return panel("Meine Rolle", secret());
+    case "candidate":
+      return pick(id);
+    case "votelist":
+      showList = true;
+      return drawRoom();
     case "confirmVote":
     case "skipVote":
       return send("vote", {
@@ -920,6 +1072,14 @@ document.addEventListener("change", (e) => {
 document.addEventListener("pointerdown", unlock, { capture: true });
 document.addEventListener("keydown", (e) => {
   unlock();
+  if (
+    e.code === "KeyG" &&
+    !e.repeat &&
+    !screen &&
+    room?.phase === "lobby" &&
+    !e.target.matches("input,textarea,select")
+  )
+    doAction("gestures");
   if (e.key === "Escape" && !duplicate) close();
 });
 document.addEventListener("submit", (e) => {

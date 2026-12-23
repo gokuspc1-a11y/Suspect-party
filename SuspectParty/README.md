@@ -1,14 +1,14 @@
-# Suspect Party 3.2 – Spind & Kamera
+# Suspect Party 4.0 – The Wild Party Update
 
 Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
 
 ## Die erste Partie
 
 1. ZIP vollständig entpacken. Node.js ab 22.13 und einen Browser mit WebGL 2 verwenden. In Windows **Spielen.cmd** starten und das Fenster offen lassen. Alternativ im entpackten Ordner `npm start` ausführen und [lokal spielen](http://127.0.0.1:3210/). Die ZIP enthält bereits die benötigten Laufzeitdateien.
-2. Im **Spind** eine Kategorie und eine Kachel wählen. Die Figur durch Ziehen drehen. Der Haken zeigt die gespeicherte Auswahl, der goldene Rahmen die Anprobe. Über **Sets & Spielername** die Kombination benennen und **Ausrüsten & speichern** drücken. Noir und seine Einzelteile sind kostenlos. Gesperrte Varianten lassen sich anprobieren. Zurücksetzen verwirft die Anprobe.
+2. Im **Spind** eine Kategorie und eine Kachel wählen. Die Figur durch Ziehen drehen. Der Haken zeigt die gespeicherte Auswahl, der goldene Rahmen die Anprobe. Über **Sets & Spielername** die Kombination benennen und **Ausrüsten & speichern** drücken. Noir und seine Einzelteile sind kostenlos. Der Spind zeigt ausschließlich eigene Gegenstände. Unter Tiere & Rassen gibt es eine freie Farbwahl für die Hauskatze. Andere Rassen haben eigene Fellzeichnungen. Ein Stern im Emote-Rad zeigt das bevorzugte Emote. Zurücksetzen verwirft die Anprobe.
 3. Einen Raum erstellen und den Link oder den sechsstelligen Code teilen. 127.0.0.1 funktioniert nur auf demselben Rechner. Für einen lokalen Versuch getrennte Browserprofile verwenden. Für eine private Rollenverteilung bekommt jede Person ihren eigenen Bildschirm.
 4. Der Host wählt ein Thema oder lässt **Alle** für eine zufällige Kategorie stehen. Alle Anwesenden inklusive Host klicken **Bereit**. Der Host startet. Über das Menü oben links lässt sich die Lobby vollständig ein- und ausklappen.
-5. Die Rollenkarte privat lesen. Im eigenen Zug ein Hinweiswort eingeben. Nach der Diskussion eine Figur oder deren Namensschild auswählen und erst nach Prüfung bestätigen. Auch Überspringen ist möglich. Der Host entscheidet nach dem Finale über Revanche oder Rückkehr in die Lobby.
+5. Die Rollenkarte privat lesen. Im eigenen Zug ein Hinweiswort eingeben. Nach der Diskussion auf dem Smartphone einen Namen mit Hinweis auswählen. Am PC geht das über die Figur, das Namensschild oder die Spielerliste. Erst mit Bestätigen wird die Stimme gezählt. Auch Überspringen ist möglich. Der Host entscheidet nach dem Finale über Revanche oder Rückkehr in die Lobby.
 
 Für Sprachchat Mikrofon nur bei Bedarf freigeben. Direkte WebRTC-Verbindungen erfordern localhost oder HTTPS und können bei restriktiven Netzwerken scheitern. Es gibt keinen Relay-Server. Das Textspiel funktioniert unabhängig davon. Bei geringer Bildrate die Grafikoptionen reduzieren.
 
@@ -20,20 +20,28 @@ In der Nähe von Sofa, Atelier, Grammophon, Schatztruhe oder Pokalen **E** drüc
 
 Sobald der Host startet, öffnet sich die Tür zum Salon automatisch. Nach der Abstimmung folgt bei knappen Ergebnissen ein Kamerawechsel zwischen den Hauptverdächtigen. **Stimmen ansehen** zeigt im Ergebnis die letzte Wahl. Die Revanche beginnt am Tisch. **Zur Lobby** bringt alle wieder in die Mansion.
 
+In der Lobby öffnet G oder die Emotes-Taste das Rad. In der Diskussion kannst du alle vier Sekunden kurz auf die Beiträge reagieren. Nach einem Verbindungsabbruch bleibt dein Platz 45 Sekunden reserviert. Öffne das Spiel mit demselben Browserprofil. Die Spieluhr läuft weiter. Bei zwei verpassten Zügen greift weiterhin die Inaktivitätsregel. Nach ausdrücklichem Verlassen, einem Serverneustart oder Wechsel zu einem anderen Gastprofil ist keine Rückkehr in die laufende Partie möglich.
+
+## Spind und Belohnungen
+
+Unter **Sets & Spielername** benennst du bis zu fünf Kombinationen. Ein Klick auf den Namen rüstet das Set aus. Über Ändern übernimmst du es in die Vorschau, über Ausrüsten & speichern bestätigst du die Bearbeitung. Weitere Vorlagen aus älteren Profilen bleiben im Archiv verfügbar.
+
+Jede abgeschlossene Partie bringt eine Kiste. Ein korrekter Tipp als Zivilist bringt zusätzlich eine Standardkiste, jeder Levelaufstieg eine Tierkiste. Volle Kistenpools geben Gold. Gold wird gesammelt und angezeigt. Es gibt keinen Shop. Bei der ersten Anmeldung im Update erhält jedes Profil einmalig eine Tierkiste.
+
 ## Vorhandene Spielstände
 
 Vor dem Update den alten Server beenden und den gesamten Ordner `data` sichern. Beim lokalen Umzug den gesicherten Ordner neben die neue server.js kopieren, ohne bestehende Daten zu überschreiben. Alternativ `DATA_DIR` auf das vorhandene Verzeichnis setzen. Für einen bisherigen Gast dieselbe Browseradresse und dasselbe Browserprofil verwenden. Die Registrierung übernimmt diesen Gast. Ein Wechsel zu Supabase übernimmt eine vorhandene SQLite-Datei nicht automatisch.
 
 ## Veröffentlichung über GitHub und Render
 
-Beim ersten Laden eines alten Profils übernimmt der Server Charakterfarbe, Premiumteile und benannte Sets. Für jeden unterschiedlichen entfernten Kistengegenstand wird eine noch fehlende Variante des neuen Katalogs gutgeschrieben, bis alle fünf vorhanden sind. Die Anzahl ausgemusterter Teile bleibt im Profil erhalten. Nicht mehr unterstützte Slots entfallen. Die Standardkombination besteht aus Mint, Blue Hour und Cloud. Vorhandene Kisten bleiben bei voller Sammlung im Profil. Weitere Kisten gibt es nur bis zur vollständigen Sammlung.
+Für das Update müssen auch **previews.json**, **wild.css** und **wild-tests.js** im Projekt liegen. previews.json enthält die Modellbilder, die der Server einzeln bereitstellt. Die neuen Profildaten sind Teil des bisherigen JSON-Felds. Die alten Kistentypen behalten ihre Indizes und werden als Standard, Atelier und Royal geführt.
 
-Für eine bestehende 3.0- oder 3.1-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
+Für eine bestehende 3.x-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
 
-1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/locker-32`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
-2. Aus der bisherigen Spielversion nur die obsoleten Modusdateien entfernen, soweit noch vorhanden. Dazu gehören anime.js, content.js, deck.js, terms.json, geo.json und map0.jpg bis map8.jpg. Vorhandene eigene Erweiterungen separat prüfen.
+1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/wild-party-40`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
+2. Die Spielquellen einschließlich JSON-Dateien aktualisieren. Keine lokale Datenbank und keine Geheimnisse ins Repository legen.
 3. Im Projektordner `npm install` und `npm test` ausführen. Mit `git status --short` und `git diff` die Änderungen kontrollieren, die gewünschten Dateien mit `git add` vormerken und die Auswahl mit `git diff --cached --stat` prüfen.
-4. Mit `git commit -m "Suspect Party 3.2 – Spind & Kamera"` und `git push -u origin update/locker-32` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
+4. Mit `git commit -m "Suspect Party 4.0 – The Wild Party Update"` und `git push -u origin update/wild-party-40` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
 5. In Render den bisherigen Dienst, das Stammverzeichnis, die Datenbankvariablen und den verbundenen Branch prüfen. Je nach Einstellung startet der [Deploy](https://render.com/docs/deploys) automatisch oder über **Manual Deploy → Deploy latest commit**. Den folgenden Abschnitt zur Speicherung vor dem ersten Deploy beachten.
 6. Im Browser die öffentliche HTTPS-Adresse öffnen und ein bekanntes Testprofil samt Inventar prüfen. Einen Raum per Link und Code mit zwei weiteren Profilen betreten und bis zur Revanche durchspielen. Bei Problemen den vorherigen Commit erneut ausliefern und vor einem Datenimport die Ursache untersuchen.
 
