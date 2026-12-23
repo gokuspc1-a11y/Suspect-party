@@ -287,6 +287,46 @@ function suitButton() {
     "</b></button>"
   );
 }
+const layers = { 2: 3, 4: 5, 5: 6, 6: 9, 7: 0, 8: 1, 9: 2, 10: 12, 11: 13 };
+function syncClothes() {
+  const full = draftGear[13] === tuxedo;
+  for (const [k, slot] of Object.entries(layers)) {
+    const el = $("look" + k);
+    el.querySelector('[value="-1"]')?.remove();
+    const part = +k >= 7 && +k <= 9;
+    const item = items[draftGear[slot]];
+    if (full && part) el.value = k === "7" ? 7 : 5;
+    else if (item || (part && draftGear[13] != null)) {
+      const opt = new Option(
+        (item || items[draftGear[13]]).name,
+        "-1",
+        false,
+        true,
+      );
+      opt.disabled = true;
+      el.add(opt);
+      el.value = "-1";
+    } else el.value = draft[k];
+  }
+  document.querySelector('[data-a="noir"]').outerHTML = suitButton();
+}
+function chooseLayer(i, v) {
+  if (i >= 7 && i <= 9) {
+    if (draftGear[13] === tuxedo) {
+      draft.splice(7, 3, 7, 5, 5);
+      for (const slot of [0, 1, 2]) delete draftGear[slot];
+    }
+    delete draftGear[13];
+    draft[11] = 0;
+  }
+  if (i === 11 && v) {
+    for (const slot of [0, 1, 2, 5, 6, 12]) delete draftGear[slot];
+  }
+  if (i === 2) delete draftGear[4];
+  if (i in layers) delete draftGear[layers[i]];
+  draft[i] = v;
+  syncClothes();
+}
 function editor() {
   panel(
     "Umkleide",
@@ -313,14 +353,17 @@ function editor() {
         )
         .join("") +
       '</div><div class="grid">' +
-      cosmetics
-        .map(
-          ([name, ...list], i) =>
+      [7, 8, 9, 4, 10, 5, 11, 6, 1, 2, 3, 12]
+        .map((k) => {
+          const [name, ...list] = cosmetics[k - 1],
+            i = k - 1;
+          return (
             "<label>" +
             name +
             select("look" + (i + 1), list, draft[i + 1]) +
-            "</label>",
-        )
+            "</label>"
+          );
+        })
         .join("") +
       "</div><small>Zum Drehen die Figur ziehen · " +
       profile.xp +
@@ -330,6 +373,7 @@ function editor() {
       "</div>",
     "edit",
   );
+  syncClothes();
   $("nick").disabled = !!profile.login;
   for (const opt of $("look11").options)
     opt.disabled = profile.xp < [0, 0, 100, 250][opt.value];
@@ -750,7 +794,7 @@ function doAction(a, id) {
           draftGear[13] = profile.gear[13];
         else delete draftGear[13];
       } else draftGear[13] = tuxedo;
-      document.querySelector('[data-a="noir"]').outerHTML = suitButton();
+      syncClothes();
       preview(draft, draftGear);
       return;
     case "save":
@@ -880,7 +924,7 @@ document.addEventListener("change", (e) => {
     quality(storage.graphics === "0");
   }
   if (id.startsWith("look")) {
-    draft[+id.slice(4)] = +value;
+    chooseLayer(+id.slice(4), +value);
     preview(draft, draftGear);
     if (id === "look12") groove();
   }

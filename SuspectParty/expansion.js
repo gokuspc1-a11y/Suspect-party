@@ -341,7 +341,10 @@ export function mount(api) {
         tier = -1;
       }
       if (kit[item.slot] === n) delete kit[item.slot];
-      else kit[item.slot] = n;
+      else {
+        if (item.slot <= 2) delete kit[13];
+        kit[item.slot] = n;
+      }
       wardrobe();
       if (item.slot >= 16 && item.slot <= 20) groove(item.slot, item.v);
       if (item.slot >= 21) notice(item.group + " · " + item.name);

@@ -61,6 +61,7 @@ for (const path of [
   "expansion.js",
   "world.js",
   "noir.js",
+  "wardrobe.js",
   "update.css",
   "shared.js",
   "style.css",

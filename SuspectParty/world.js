@@ -1,3 +1,11 @@
+import {
+  top as tailoredTop,
+  armwear,
+  legwear,
+  footwear,
+  shades,
+  necklace,
+} from "./wardrobe.js";
 import { dressBody, dressLimbs, fitPose } from "./noir.js";
 import { items, tints, tuxedo } from "./party.js";
 import { colors } from "./shared.js";
@@ -180,10 +188,19 @@ function cat(parent, look, gear = {}) {
     suit,
     emote,
   ] = look;
+  if (has(13) || has(0) || suit) shirt = shirt > 2 ? 0 : shirt;
+  if (has(1)) pants = 0;
+  if (has(2) || suit) shoes = shoes > 2 ? 0 : shoes;
+
   let fur = colors[color],
     coat = [0x26bcb9, 0xff496a, 0xfff4da][shirt],
     shoe = [pink, gold, 0x904dee][shoes];
   const formal = gear[13] === tuxedo;
+  const custom = formal || shirt >= 3;
+  const fabric = paint(
+    1,
+    [navy, 0x892850, 0x177573, 0x1d202c, 0x3967a3, 0x181a24][pants],
+  );
   if (formal) suit = 0;
   if (suit === 1) {
     coat = 0xa547ff;
@@ -203,6 +220,7 @@ function cat(parent, look, gear = {}) {
     glasses = 2;
     shoe = aqua;
   }
+  if (has(12)) extra = variant(12) === 7 ? 2 : variant(12) === 5 ? 3 : 0;
   coat = paint(13, paint(0, coat));
   shoe = paint(2, shoe);
   if (has(6)) glasses = 0;
@@ -212,7 +230,7 @@ function cat(parent, look, gear = {}) {
   if (has(20)) emote = variant(20) + 5;
   const root = group(parent),
     body = group(root),
-    head = group(body, 0, formal ? 1.84 : 1.73, 0),
+    head = group(body, 0, custom ? 1.84 : 1.73, 0),
     legs = [],
     arms = [];
   const shade = shadow(root, 0.87),
@@ -223,17 +241,9 @@ function cat(parent, look, gear = {}) {
   const dark = markings ? 0x34284c : stripe;
   const phase = parent === stage ? 0 : parent.children.length * 1.73;
   if (formal) dressBody(body);
+  else if (custom) tailoredTop(body, shirt, fabric);
   else {
-    oval(
-      body,
-      paint(1, [navy, 0x892850, 0x177573][pants]),
-      0,
-      0.55,
-      0,
-      0.49,
-      0.33,
-      0.41,
-    );
+    oval(body, fabric, 0, 0.55, 0, 0.49, 0.33, 0.41);
     oval(body, coat, 0, 0.91, 0, 0.54, 0.56, 0.45);
     drum(body, white, 0, 0.648, 0, 0.492, 0.085);
     box(body, white, 0, 0.911, 0.443, 0.06, 0.52, 0.045, 0.02);
@@ -244,9 +254,9 @@ function cat(parent, look, gear = {}) {
   }
   const tail = group(
     body,
-    formal ? 0.284 : 0.35,
-    formal ? 0.645 : 0.55,
-    formal ? -0.415 : -0.26,
+    custom ? 0.284 : 0.35,
+    custom ? 0.645 : 0.55,
+    custom ? -0.415 : -0.26,
   );
   const curve = [
     [0, 0, 0],
@@ -303,7 +313,7 @@ function cat(parent, look, gear = {}) {
       mark.rotation.z = i * -0.17;
     }
   if (skin === 4) oval(head, dark, 0, 0.119, 0.659, 0.81, 0.234, 0.083);
-  if (!formal) {
+  if (!custom) {
     if (shirt === 1) {
       oval(body, coat, 0, 1, -0.369, 0.532, 0.431, 0.234);
       box(body, coat, 0, 0.824, 0.407, 0.533, 0.188, 0.09, 0.04);
@@ -478,27 +488,35 @@ function cat(parent, look, gear = {}) {
     legs.push(leg);
     const arm = group(body, s * 0.442, 1.129, 0);
     arms.push(arm);
-    if (formal) {
-      dressLimbs(arm, leg);
+    if (formal) dressLimbs(arm, leg);
+    if (custom) {
+      if (!formal) armwear(arm, shirt);
       oval(arm, fur, 0, -0.534, 0, 0.151, 0.171, 0.154);
       oval(arm, fur, -s * 0.098, -0.515, 0.087, 0.07, 0.07, 0.068);
-    } else {
-      drum(leg, navy, 0, -0.107, 0, 0.159, 0.26);
-      box(leg, white, 0, -0.395, 0.063, 0.409, 0.133, 0.62, 0.06);
-      box(leg, shoe, 0, -0.284, 0.06, 0.407, 0.233, 0.594, 0.108);
-      box(leg, white, 0, -0.285, 0.294, 0.4, 0.19, 0.197, 0.085);
-      for (let i = 0; i < 2; i++)
-        box(
-          leg,
-          white,
-          0,
-          -0.159,
-          0.083 + i * 0.078,
-          0.197,
-          0.025,
-          0.038,
-          0.011,
-        );
+    }
+    if (!formal) {
+      if (pants >= 3) legwear(leg, pants, s);
+      else drum(leg, fabric, 0, -0.107, 0, 0.159, 0.26);
+      if (shoes >= 3) footwear(leg, shoes);
+      else {
+        box(leg, white, 0, -0.395, 0.063, 0.409, 0.133, 0.62, 0.06);
+        box(leg, shoe, 0, -0.284, 0.06, 0.407, 0.233, 0.594, 0.108);
+        box(leg, white, 0, -0.285, 0.294, 0.4, 0.19, 0.197, 0.085);
+        for (let i = 0; i < 2; i++)
+          box(
+            leg,
+            white,
+            0,
+            -0.159,
+            0.083 + i * 0.078,
+            0.197,
+            0.025,
+            0.038,
+            0.011,
+          );
+      }
+    }
+    if (!custom) {
       oval(arm, coat, 0, -0.201, 0, 0.172, 0.31, 0.191);
       drum(arm, white, 0, -0.383, 0, 0.171, 0.101);
       oval(arm, fur, 0, -0.505, 0, 0.165, 0.19, 0.181);
@@ -510,8 +528,8 @@ function cat(parent, look, gear = {}) {
         body,
         pink,
         s * 0.109,
-        formal ? 1.107 : 1.149,
-        formal ? 0.55 : 0.436,
+        custom ? 1.107 : 1.149,
+        custom ? 0.55 : 0.436,
         0.158,
         0.099,
         0.063,
@@ -529,7 +547,9 @@ function cat(parent, look, gear = {}) {
           0.13,
         ).rotation.z = s * 0.52;
   }
-  if (glasses)
+  if (extra === 3) necklace(body, formal ? 7 : shirt);
+  if (glasses === 3) shades(head);
+  else if (glasses)
     box(head, glasses === 1 ? ink : gold, 0, 0.165, 0.754, 0.239, 0.063, 0.06);
   oval(head, ink, 0, -0.115, 0.764, 0.085, 0.057, 0.042);
   oval(head, 0xffabb8, -0.012, -0.093, 0.795, 0.039, 0.015, 0.011);
@@ -720,18 +740,71 @@ function cat(parent, look, gear = {}) {
     box(body, gold, 0.456, 0.82, -0.523, 0.026, 0.325, 0.026);
     sparkle(body, 0.456, 0.62, -0.52, 0.134, paint(11));
   }
-  if (has(12))
+  if (has(12) && [0, 3].includes(variant(12)))
     for (const s of [-1, 1])
       oval(
         body,
         paint(12),
         s * 0.138,
         1.071,
-        formal ? 0.552 : 0.485,
+        custom ? 0.552 : 0.485,
         0.166,
         0.076 + 0.011 * variant(12),
         0.049,
       ).rotation.z = s * 0.18;
+  // Formerly every neck accessory was drawn as the same bow.
+  if (has(12)) {
+    const v = variant(12),
+      c = paint(12),
+      z = custom ? 0.55 : 0.481;
+    if (v === 1) {
+      band(body, c, 0, 1.094, 0, 0.49, 0.078).rotation.x = pi / 2;
+      box(body, c, 0.156, 0.923, z, 0.133, 0.336, 0.057, 0.024).rotation.z =
+        0.15;
+    } else if (v === 4) {
+      oval(body, c, 0, 1.08, z, 0.066, 0.059, 0.042);
+      oval(body, c, 0, 0.915, z, 0.071, 0.149, 0.032);
+    } else if (v === 6) {
+      stroke(
+        body,
+        c,
+        [
+          [-0.36, 1.147, 0.334],
+          [0, 0.908, z],
+          [0.369, 0.626, 0.35],
+        ],
+        0.059,
+      );
+    } else if ([2, 8, 9].includes(v)) {
+      stroke(
+        body,
+        v === 2 ? c : gold,
+        [
+          [-0.279, 1.139, z - 0.117],
+          [0, 0.89, z],
+          [0.279, 1.139, z - 0.117],
+        ],
+        0.016,
+      );
+      if (v === 9)
+        for (let i = 0; i < 4; i++)
+          oval(
+            body,
+            c,
+            0.055 * Math.sin((i * pi) / 2),
+            0.843 + 0.055 * Math.cos((i * pi) / 2),
+            z,
+            0.055,
+            0.055,
+            0.025,
+          );
+      else {
+        oval(body, gold, 0, 0.833, z, 0.109, 0.109, 0.03);
+        oval(body, c, 0, 0.833, z + 0.023, 0.085, 0.085, 0.023);
+        sparkle(body, 0, 0.833, z + 0.046, 0.059, gold);
+      }
+    }
+  }
   if (has(13) && !formal) {
     const v = variant(13);
     if (v === 6) sign(body, "67", 0, 0.91, 0.472, 0.45, 0.213, "#352655");
@@ -850,7 +923,7 @@ function cat(parent, look, gear = {}) {
       head.rotation.y = 0.095 * Math.sin(t * 1.72 + phase);
       tail.rotation.z = 0.28 * Math.sin(t * 4 + phase) + 0.23 * motion;
       tail.rotation.y = 0.31 * Math.sin(t * 3 + phase);
-      if (formal) {
+      if (custom) {
         tail.rotation.z = 0.155 * Math.sin(t * 4 + phase) - 0.057;
         tail.rotation.y = 0.142 * Math.sin(t * 3 + phase);
       }
@@ -900,7 +973,7 @@ function cat(parent, look, gear = {}) {
             pose * danceMix +
             1.44 * airborne +
             hit * 0.92);
-        if (formal) fitPose(arm, leg, s);
+        if (custom) fitPose(arm, leg, s);
       }
     },
   };

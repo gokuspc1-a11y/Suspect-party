@@ -167,12 +167,12 @@ function panel(add, finish, color, rows, depth, roll = 0, side = 1, tilt = 0) {
     );
   }
 }
-function tailor(add) {
+function yoke(add, color = 0x181a24) {
   // Seated trouser yoke underneath a cutaway waistcoat.
-  add(wool, 0x181a24, bead(0, 0.307, 0, 0.235, 0.05, 0.22));
+  add(wool, color, bead(0, 0.307, 0, 0.235, 0.05, 0.22));
   add(
     wool,
-    0x181a24,
+    color,
     loft([
       [0.274, 0.14, 0.12],
       [0.322, 0.354, 0.267],
@@ -181,6 +181,9 @@ function tailor(add) {
       [0.62, 0.45, 0.38],
     ]),
   );
+}
+function tailor(add, color) {
+  yoke(add, color);
   add(
     wool,
     charcoal,
@@ -484,7 +487,7 @@ function tailor(add) {
     ),
   );
 }
-function sleeve(add) {
+function sleeve(add, type = 7) {
   // Elbow compression folds are angled rather than stacked horizontal bands.
   const rows = [
     [-0.392, 0.139],
@@ -503,17 +506,17 @@ function sleeve(add) {
     [0.148, 0.015],
   ];
   add(
-    wool,
-    black,
+    type === 4 ? leather : wool,
+    type === 6 ? 0x202431 : black,
     loft(rows, 24, (a, y, w, d, z, j) => [
-      sin(a) * w,
+      sin(a) * w * (type === 3 ? 1.09 : 1),
       y + (j >= 3 && j <= 7 ? 0.026 * sin(a + j * 0.17) : 0),
       cos(a) * d * 1.04,
     ]),
   );
   add(
     wool,
-    pearl,
+    type === 7 ? pearl : seam,
     loft([
       [-0.443, 0.135],
       [-0.44, 0.165],
@@ -521,6 +524,19 @@ function sleeve(add) {
       [-0.366, 0.17],
     ]),
   );
+  if (type !== 7) {
+    for (const y of [-0.411, -0.38])
+      add(
+        wool,
+        type === 6 ? pearl : charcoal,
+        loft([
+          [y, 0.183],
+          [y + 0.013, 0.183],
+        ]),
+      );
+    if (type === 4) add(trim, 0xb7bdca, bead(0, -0.35, 0.181, 0.019));
+    return;
+  }
   for (let k = 0; k < 2; k++)
     add(
       trim,
@@ -528,7 +544,7 @@ function sleeve(add) {
       bead(0, -0.353 + k * 0.047, 0.178 - k * 0.006, 0.018, 0.018, 0.013),
     );
 }
-function shoe(add) {
+function trouser(add) {
   const rows = [
     [-0.245, 0.172],
     [-0.223, 0.188],
@@ -550,6 +566,12 @@ function shoe(add) {
       cos(a) * d * 1.12 + 0.011 * pow(abs(cos(a)), 18),
     ]),
   );
+}
+function shoe(add) {
+  trouser(add);
+  oxford(add);
+}
+function oxford(add) {
   // Oxford shoe last with a wider forefoot, low heel and rolled sole.
   const last = (a, y, w, d, z, j) => {
     const toe = cos(a),
@@ -669,3 +691,25 @@ export function fitPose(arm, leg, side) {
     side === 1 ? 0.49 : 1.29,
   );
 }
+
+export {
+  attach,
+  wool,
+  satin,
+  leather,
+  trim,
+  black,
+  charcoal,
+  seam,
+  pearl,
+  loft,
+  bead,
+  cord,
+  panel,
+  front,
+  sleeve,
+  yoke,
+  trouser,
+  oxford,
+  tailor,
+};
