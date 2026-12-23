@@ -1,3 +1,4 @@
+import { migrate } from "./rules.js";
 import { spawn, step, seats, editPlan } from "./motion.js";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
@@ -5,10 +6,10 @@ import { randomBytes, randomInt } from "node:crypto";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync, mkdirSync } from "node:fs";
 import { WebSocketServer } from "ws";
-import { cosmetics, defaultLook, introLength } from "./shared.js";
+import { defaultLook, introLength } from "./shared.js";
 import { scrypt, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
-import { earned, defaults, tuxedo } from "./party.js";
+import { earned, defaults, drops, dropCount } from "./party.js";
 import { unpack, equip } from "./rules.js";
 const words = JSON.parse(readFileSync("words.json", "utf8"));
 const totals = Object.fromEntries(
@@ -26,8 +27,7 @@ db.exec(
 );
 function save(p) {
   // Runs on both token resume and password login, including pre-gift accounts.
-  p.inventory ??= [];
-  if (!p.inventory.includes(tuxedo)) p.inventory.push(tuxedo);
+  migrate(p);
   db.prepare("INSERT OR REPLACE INTO profiles VALUES(?,?,?)").run(
     p.token,
     p.id,
@@ -65,6 +65,7 @@ for (const path of [
   "mansion.js",
   "noir.js",
   "wardrobe.js",
+  "locker.js",
   "update.css",
   "shared.js",
   "style.css",
@@ -212,33 +213,17 @@ function collection(s, m) {
     profile(s);
     return send(s, { drop: item });
   }
-  if (
-    k === "wheel" &&
-    Array.isArray(m.wheel) &&
-    m.wheel.length === 8 &&
-    m.wheel.every(
-      (i) =>
-        Number.isInteger(i) &&
-        i >= 0 &&
-        (i < 5 || (i < 15 && a.inventory.includes(200 + i - 5))),
-    )
-  )
-    a.wheel = m.wheel;
+
   if (k === "title") a.title = earned(a).includes(m.title) ? m.title : "";
   if (k === "edit") {
     if (!a.login) a.name = clean(m.name, 16) || a.name;
     if (
       Array.isArray(m.look) &&
-      m.look.length === 13 &&
-      m.look.every(
-        (v, i) =>
-          Number.isInteger(v) &&
-          v >= 0 &&
-          v < (i ? cosmetics[i - 1].length - 1 : 8),
-      ) &&
-      a.xp >= [0, 0, 100, 250][m.look[11]]
+      Number.isInteger(m.look[0]) &&
+      m.look[0] >= 0 &&
+      m.look[0] < 8
     )
-      a.look = m.look;
+      a.look = [m.look[0], ...defaultLook.slice(1)];
     if (m.gear) a.gear = equip(a, m.gear);
     const name = clean(m.outfit, 24);
     if (name) {
@@ -325,8 +310,6 @@ function state(r) {
         voice: q.voice && !blocked(q),
         speaking: talks(r, q),
         out: q.out,
-        emote: q.emote,
-        at: q.at,
         voted: q.vote != null,
       })),
       ...(shown ? { votes: r.ballots } : {}),
@@ -338,7 +321,12 @@ function state(r) {
           }
         : {}),
       ...(results
-        ? { impostor: r.impostor, winner: r.winner, reward: p.reward }
+        ? {
+            impostor: r.impostor,
+            winner: r.winner,
+            reward: p.reward,
+            gained: p.gained,
+          }
         : {}),
     };
     send(p.s, { room: message });
@@ -369,7 +357,6 @@ function lobby(r) {
   for (const p of r.players) {
     p.pos = null;
     p.control = null;
-    p.at = 0;
   }
   for (const p of r.players) p.pos = spawn(r.players);
   phase(r, "lobby");
@@ -391,8 +378,8 @@ function start(r) {
       miss: 0,
       ready: false,
       vote: null,
-      at: 0,
       reward: null,
+      gained: 0,
     });
   Object.assign(r, {
     category,
@@ -476,11 +463,13 @@ function checkWin(r) {
     const stat = (a.stats[0] ??= { games: 0, wins: 0 });
     stat.games++;
     stat.wins += +win;
-    a.xp += win ? 35 : 15;
+    p.gained = win ? 35 : 15;
+    a.xp += p.gained;
     if (spy && win) a.bluffs++;
     if (win && !spy && p.vote === r.impostor) a.caught++;
     p.reward = win ? (spy ? 2 : 1) : 0;
-    a.chests.push(p.reward);
+    if (dropCount(a) < drops.length) a.chests.push(p.reward);
+    else delete p.reward;
     save(a);
     if (p.s) profile(p.s);
   }
@@ -650,10 +639,7 @@ function action(s, m) {
     }
     return;
   }
-  if (
-    ["edit", "title", "open", "wheel"].includes(k) &&
-    (!r || r.phase === "lobby")
-  )
+  if (["edit", "title", "open"].includes(k) && (!r || r.phase === "lobby"))
     return collection(s, m);
 
   if (k === "profile") return profile(s);
@@ -825,16 +811,6 @@ function action(s, m) {
     )
       return error(s, "Mindestens drei Spieler müssen bereit sein.");
     return start(r);
-  }
-  if (k === "dance" && r.phase === "lobby" && Date.now() - (p.at || 0) > 1700) {
-    p.emote =
-      Number.isInteger(m.slot) && m.slot >= 0 && m.slot < 8
-        ? a.wheel[m.slot]
-        : a.look[12];
-    p.at = Date.now();
-    a.dances++;
-    save(a);
-    return state(r);
   }
   if (p.out) return;
   if (k === "chat" && r.phase === "discuss" && Date.now() > (p.lastChat || 0)) {

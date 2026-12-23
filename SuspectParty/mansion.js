@@ -501,6 +501,8 @@ export function build({
 let send,
   action,
   active = false,
+  targetAngle = 0,
+  targetPitch = 0.229,
   angle = 0,
   pitch = 0.229,
   distance = 8.5,
@@ -534,14 +536,56 @@ function seatsNear(p) {
 function interact() {
   if (!station) return;
   if (station === "sit") send("sit");
-  else if (station === "music") send("dance");
+  else if (station === "music") action("settings");
   else if (station === "crates") $("loot").click();
   else action(station);
 }
 export function controls(canvas, net, doAction) {
   send = net;
   action = doAction;
-  window.addEventListener("blur", clear);
+  const release = () => {
+    clear();
+    if (document.pointerLockElement === canvas) document.exitPointerLock();
+  };
+  window.addEventListener("blur", release);
+  document.addEventListener("focusin", () => {
+    if (blocked()) release();
+  });
+  document.addEventListener("pointerlockchange", () => {
+    clear();
+    if (document.pointerLockElement === canvas && (!active || blocked()))
+      release();
+  });
+  let fallback = !canvas.requestPointerLock;
+  canvas.addEventListener("click", async (e) => {
+    if (
+      !active ||
+      blocked() ||
+      document.pointerLockElement ||
+      e.pointerType === "touch" ||
+      !canvas.requestPointerLock
+    )
+      return;
+    try {
+      await canvas.requestPointerLock();
+      fallback = false;
+    } catch {
+      fallback = true;
+    }
+  });
+  document.addEventListener("pointerlockerror", () => {
+    fallback = true;
+  });
+  const rotate = (x, y) => {
+    const k = 0.004 * clamp(Number(localStorage.sensitivity) || 1, 0.25, 2.5);
+    targetAngle -= x * k;
+    targetPitch = clamp(targetPitch + y * k, -0.12, 0.96);
+  };
+  document.addEventListener("mousemove", (e) => {
+    if (active && !blocked() && document.pointerLockElement === canvas)
+      rotate(e.movementX, e.movementY);
+  });
+
   // Consume jump on the next frame, even when keyup arrives before rendering.
   window.addEventListener("keyup", (e) => {
     if (e.code !== "Space") keys.delete(e.code);
@@ -549,7 +593,7 @@ export function controls(canvas, net, doAction) {
   window.addEventListener("keydown", (e) => {
     if (!active) return;
     if (e.key === "Escape") {
-      clear();
+      release();
       document.activeElement?.blur();
       return;
     }
@@ -558,8 +602,6 @@ export function controls(canvas, net, doAction) {
     if (e.repeat) return;
     keys.add(e.code);
     if (e.code === "KeyE") interact();
-    if (e.code === "KeyG") document.querySelector("[data-v=wheel]")?.click();
-    if (e.code === "KeyT") send("dance");
     if (e.code === "Enter") {
       e.preventDefault();
       $("lobbyText")?.focus();
@@ -570,7 +612,7 @@ export function controls(canvas, net, doAction) {
     return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
   };
   canvas.addEventListener("pointerdown", (e) => {
-    if (active && !blocked())
+    if (active && !blocked() && (e.pointerType !== "mouse" || fallback))
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
   });
   canvas.addEventListener("lostpointercapture", (e) =>
@@ -585,11 +627,7 @@ export function controls(canvas, net, doAction) {
     p.x = e.clientX;
     p.y = e.clientY;
     if (before) distance = clamp(distance + (before - pinch()) * 0.026, 4, 11);
-    else {
-      const k = 0.005 * (Number(localStorage.sensitivity) || 1);
-      angle -= dx * k;
-      pitch = clamp(pitch + dy * k, -0.12, 0.96);
-    }
+    else rotate(dx, dy);
   });
   canvas.addEventListener(
     "wheel",
@@ -622,16 +660,17 @@ export function controls(canvas, net, doAction) {
   };
   $("hop").onpointerdown = () => keys.add("Space");
   $("use").onclick = interact;
-  $("emotes").onclick = () => document.querySelector("[data-v=wheel]")?.click();
 }
 export function reset() {
+  if (document.pointerLockElement) document.exitPointerLock();
   clear();
   active = false;
   local = null;
   seatBlend = 0;
   arrival = null;
   follow = null;
-  angle = 0;
+  targetAngle = angle = 0;
+  targetPitch = pitch = 0.229;
   last = "";
   current = distance;
 }
@@ -680,6 +719,9 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
     pos = self.pos,
     paused = !active || blocked();
   if (paused) clear();
+  const ease = 1 - Math.exp(-32 * dt);
+  angle += (targetAngle - angle) * ease;
+  pitch += (targetPitch - pitch) * ease;
   const side =
       joy[0] +
       (keys.has("KeyD") || keys.has("ArrowRight")) -
@@ -744,9 +786,9 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       "E · " +
       {
         sit: local.seat >= 0 ? "Aufstehen" : "Hinsetzen",
-        edit: "Umkleide",
+        edit: "Spind",
         crates: "Kisten",
-        music: "Tanzen",
+        music: "Audio & Kamera",
         stats: "Statistik",
       }[station];
   const open = active ? 0 : smooth((ms - 4300) / 2450);
@@ -814,7 +856,7 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
     o.rotation.y +=
       Math.atan2(sin(b.a - o.rotation.y), cos(b.a - o.rotation.y)) *
       (1 - Math.exp(-dt * 13));
-    const dance = room.since + ms - p.at < 2100;
+    const dance = false;
     c.animate(
       t,
       speed > 0.38 && !sit,
@@ -824,7 +866,7 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       b.y,
       0,
       0,
-      p.emote,
+      0,
       sit,
       speed,
     );

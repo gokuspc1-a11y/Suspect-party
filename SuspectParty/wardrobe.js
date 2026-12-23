@@ -36,12 +36,18 @@ const stripe = (add, c, y, w, d, h) =>
       [y + h, w, d],
     ]),
   );
+export const isTee = (t) => t === 8 || t === 10;
+const cotton = (t) =>
+  ({ 8: 0x34c7b3, 9: 0xfff5dd, 10: 0xc44269, 11: 0x17637a })[t];
+const edge = (t) => new T.Color(cotton(t)).multiplyScalar(0.62).getHex();
+export const pantColor = (p) =>
+  [0, 0, 0, black, denim, 0x181a24, 0x66687c, 0x242345][p];
 function jacket(add, t) {
   const hoodie = t === 3,
     biker = t === 4,
     knit = t === 5,
     varsity = t === 6;
-  const col = varsity ? pearl : biker ? 0x20232e : black,
+  const col = cotton(t) ?? (varsity ? pearl : biker ? 0x20232e : black),
     fabric = biker ? leather : wool;
   const ease = hoodie ? 0.041 : 0;
   const rows = [
@@ -73,6 +79,86 @@ function jacket(add, t) {
       ];
     }),
   );
+  if (t >= 8) {
+    const hem = edge(t);
+    for (const y of [0.498, 0.535]) stripe(add, hem, y, 0.515, 0.435, 0.009);
+    const at = (x, y) => front(x, y, 0.019);
+    if (isTee(t)) {
+      stitch(
+        add,
+        hem,
+        [
+          [-0.38, 1.22, 0.19],
+          [-0.25, 1.153, 0.36],
+          [0, 1.098, 0.431],
+          [0.25, 1.153, 0.36],
+          [0.38, 1.22, 0.19],
+        ],
+        0.034,
+      );
+      stitch(
+        add,
+        pearl,
+        [
+          [0.158, 0.99, 0.43],
+          [0.222, 0.948, 0.416],
+          [0.305, 1.049, 0.359],
+        ],
+        0.017,
+      );
+    } else {
+      panel(
+        add,
+        wool,
+        hem,
+        [
+          [0.556, -0.042, 0.042],
+          [0.75, -0.042, 0.042],
+          [0.91, -0.042, 0.042],
+          [1.1, -0.042, 0.042],
+          [1.26, -0.042, 0.042],
+        ],
+        0.012,
+        0.008,
+      );
+      for (const y of [0.638, 0.774, 0.91, 1.046, 1.18])
+        add(trim, pearl, bead(...front(0, y, 0.036), 0.023, 0.023, 0.012));
+      for (const s of [-1, 1])
+        panel(
+          add,
+          wool,
+          col,
+          [
+            [1.011, 0.166, 0.178],
+            [1.095, 0.071, 0.232],
+            [1.188, 0.017, 0.326],
+            [1.261, 0.135, 0.305],
+          ],
+          0.039,
+          0.019,
+          s,
+        );
+      panel(
+        add,
+        wool,
+        col,
+        [
+          [0.772, 0.217, 0.227],
+          [0.812, 0.119, 0.335],
+          [0.947, 0.119, 0.335],
+        ],
+        0.014,
+        0.009,
+      );
+      stitch(
+        add,
+        hem,
+        [at(0.119, 0.945), at(0.23, 0.945), at(0.335, 0.945)],
+        0.011,
+      );
+    }
+    return;
+  }
   stripe(add, seam, 0.483, 0.519 + ease, 0.436 + ease, 0.077);
   for (const y of [0.5, 0.534])
     stripe(
@@ -301,12 +387,44 @@ export function top(body, type, color) {
   }
 }
 export function armwear(arm, t) {
+  if (t >= 8)
+    return attach(arm, "cotton " + t, (add) => {
+      const y = isTee(t) ? -0.183 : -0.39;
+      add(
+        wool,
+        cotton(t),
+        loft(
+          [
+            [y, 0.161],
+            [y + 0.009, 0.188],
+            [y + 0.055, 0.187],
+            [y + 0.067, 0.175],
+            ...(isTee(t)
+              ? []
+              : [
+                  [-0.297, 0.192],
+                  [-0.266, 0.175],
+                  [-0.238, 0.189],
+                  [-0.205, 0.18],
+                ]),
+            [-0.097, 0.203],
+            [0.016, 0.205],
+            [0.102, 0.161],
+            [0.144, 0.079],
+            [0.153, 0.001],
+          ],
+          32,
+        ),
+      );
+      stripe(add, edge(t), y + 0.041, 0.19, 0.19, 0.011);
+      if (!isTee(t)) add(trim, pearl, bead(0, y + 0.024, 0.188, 0.016));
+    });
   attach(arm, "cuff " + t, (add) => sleeve(add, t));
 }
 export function legwear(leg, p, s) {
   if (p === 5) return attach(leg, "pressed", trouser);
   const cargo = p === 3,
-    c = cargo ? black : denim,
+    c = pantColor(p),
     thread = cargo ? 0x484c59 : 0xe9b379;
   attach(leg, "leg " + p + " " + s, (add) => {
     add(
@@ -333,6 +451,22 @@ export function legwear(leg, p, s) {
         ],
       ),
     );
+    if (p >= 6) {
+      stripe(add, p === 6 ? 0x494959 : 0x191936, -0.215, 0.221, 0.248, 0.055);
+      for (const z of [0.046, 0.09])
+        stitch(
+          add,
+          p === 6 ? pearl : 0xffc460,
+          [
+            [0.212 * s, 0.121, z],
+            [0.226 * s, 0.024, z],
+            [0.218 * s, -0.091, z],
+            [0.21 * s, -0.168, z],
+          ],
+          0.012,
+        );
+      return;
+    }
     stripe(add, cargo ? seam : 0x294e84, -0.186, 0.224, 0.251, 0.021);
     for (const x of [0.145, 0.161])
       stitch(
@@ -477,40 +611,94 @@ export function shades(head) {
     );
   });
 }
-export function necklace(body, t) {
-  attach(body, "links " + t, (add) => {
-    const extra = t === 3 ? 0.094 : t === 7 ? 0.108 : t === 4 ? 0.083 : 0.048;
-    const path = new T.CatmullRomCurve3(
-      [
-        [-0.467, 1.14, 0.14],
-        [-0.382, 1.065, 0.31 + extra],
-        [0, 0.84, 0.467 + extra],
-        [0.382, 1.065, 0.31 + extra],
-        [0.467, 1.14, 0.14],
-      ].map((v) => new T.Vector3(...v)),
+
+export function cap(head, v) {
+  attach(head, "cap " + v, (add) => {
+    const cloth = [0, 0x9a2545, 0x1d1b2b, 0x5d33b4][v],
+      thread = v === 1 ? pearl : 0xffc35c;
+    const rows = [
+      [0.49, 0.847, 0.691],
+      [0.539, 0.858, 0.712],
+      [0.632, 0.827, 0.682],
+      [0.743, 0.721, 0.61],
+      [0.878, 0.596, 0.526],
+      [0.967, 0.421, 0.36],
+      [1.015, 0.233, 0.198],
+      [1.031, 0.003, 0.003],
+    ];
+    // Follow the rounded-square skull at the sweatband and blend to a circular crown.
+    const crown = (a, y, w, d) => {
+      const exponent = 0.74 + 0.26 * T.MathUtils.smoothstep(y, 0.53, 0.85);
+      const shape = (v) => Math.sign(v) * Math.pow(Math.abs(v), exponent);
+      return [w * shape(Math.sin(a)), y, d * shape(Math.cos(a))];
+    };
+    add(wool, cloth, loft(rows, 64, crown));
+    add(
+      wool,
+      cloth,
+      loft(
+        [
+          [0.485, 0.83, 0.68],
+          [0.493, 0.856, 0.716],
+          [0.564, 0.865, 0.721],
+          [0.572, 0.836, 0.696],
+        ],
+        64,
+        crown,
+      ),
     );
-    const axis = new T.Vector3(1, 0, 0);
-    for (let i = 0; i <= 26; i++) {
-      const u = i / 26,
-        pt = path.getPointAt(u);
-      add(
-        trim,
-        i % 2 ? 0xa9b8cb : 0xf9fcff,
-        new T.TorusGeometry(0.026, 0.008, 6, 12)
-          .scale(1.47, 1, 1)
-          .rotateX(i % 2 ? 1.14 : 0.19)
-          .applyQuaternion(
-            new T.Quaternion().setFromUnitVectors(axis, path.getTangentAt(u)),
-          )
-          .translate(...pt.toArray()),
+    for (let i = 0; i < 6; i++) {
+      const a = ((i + 0.5) * Math.PI) / 3;
+      stitch(
+        add,
+        v === 3 ? thread : seam,
+        rows.slice(1).map(([y, w, d]) => crown(a, y, w, d)),
+        0.009,
       );
     }
+    add(satin, cloth, bead(0, 1.034, 0, 0.076, 0.036, 0.076));
+    const brim = (a, y, w, d) => {
+      const x = w * Math.sin(a);
+      return [x, y - 0.079 * x * x, 0.566 + d * Math.cos(a)];
+    };
     add(
-      trim,
-      silver,
-      new T.OctahedronGeometry(0.049)
-        .scale(0.76, 1, 0.39)
-        .translate(0, 0.785, 0.467 + extra),
+      wool,
+      cloth,
+      loft(
+        [
+          [0.528, 0.001, 0.001],
+          [0.533, 0.676, 0.474],
+          [0.545, 0.703, 0.495],
+          [0.576, 0.707, 0.498],
+          [0.59, 0.671, 0.476],
+          [0.594, 0.001, 0.001],
+        ],
+        64,
+        brim,
+      ),
     );
+    for (const d of [0.423, 0.452])
+      stitch(
+        add,
+        thread,
+        Array.from({ length: 25 }, (_, i) =>
+          brim((i - 12) * 0.115, 0.595, 0.64, d),
+        ),
+        0.005,
+      );
+    stitch(
+      add,
+      thread,
+      [
+        [0, 0.646, 0.69],
+        [-0.104, 0.736, 0.629],
+        [0, 0.852, 0.565],
+        [0.104, 0.736, 0.629],
+        [0, 0.646, 0.69],
+      ],
+      0.018,
+      satin,
+    );
+    add(trim, thread, bead(0, 0.747, 0.623, 0.037));
   });
 }

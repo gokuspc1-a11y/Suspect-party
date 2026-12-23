@@ -6,10 +6,12 @@ import {
   legwear,
   footwear,
   shades,
-  necklace,
+  cap,
+  isTee,
+  pantColor,
 } from "./wardrobe.js";
 import { dressBody, dressLimbs, fitPose } from "./noir.js";
-import { items, tints, tuxedo } from "./party.js";
+import { byId, tuxedo } from "./party.js";
 import { colors } from "./shared.js";
 import * as T from "three";
 import { RoundedBoxGeometry } from "./RoundedBoxGeometry.js";
@@ -172,94 +174,26 @@ function sparkle(parent, x, y, z, size, color) {
   return obj;
 }
 function cat(parent, look, gear = {}) {
-  const has = (slot) => gear[slot] != null;
-  const variant = (slot) => items[gear[slot]]?.v ?? 0;
-  const paint = (slot, fallback) => items[gear[slot]]?.color ?? fallback;
-  let [
-    color,
-    skin,
-    hair,
-    face,
-    hat,
-    glasses,
-    mask,
-    shirt,
-    pants,
-    shoes,
-    extra,
-    suit,
-    emote,
-  ] = look;
-  if (has(13) || has(0) || suit) shirt = shirt > 2 ? 0 : shirt;
-  if (has(1)) pants = 0;
-  if (has(2) || suit) shoes = shoes > 2 ? 0 : shoes;
-
-  let fur = colors[color],
-    coat = [0x26bcb9, 0xff496a, 0xfff4da][shirt],
-    shoe = [pink, gold, 0x904dee][shoes];
-  const formal = gear[13] === tuxedo;
-  const custom = formal || shirt >= 3;
-  const fabric = paint(
-    1,
-    [navy, 0x892850, 0x177573, 0x1d202c, 0x3967a3, 0x181a24][pants],
-  );
-  if (formal) suit = 0;
-  if (suit === 1) {
-    coat = 0xa547ff;
-    hat = 1;
-    glasses = 1;
-    shoe = gold;
-  }
-  if (suit === 2) {
-    coat = 0xc52556;
-    hat = 2;
-    extra = 1;
-  }
-  if (suit === 3) {
-    coat = white;
-    hat = 1;
-    extra = 2;
-    glasses = 2;
-    shoe = aqua;
-  }
-  if (has(12)) extra = variant(12) === 7 ? 2 : variant(12) === 5 ? 3 : 0;
-  coat = paint(13, paint(0, coat));
-  shoe = paint(2, shoe);
-  if (has(6)) glasses = 0;
-  if (has(5)) hat = 0;
-  if (has(3) || has(4)) hair = 0;
-  if (has(9)) mask = 0;
-  if (has(20)) emote = variant(20) + 5;
+  const fur = colors[look[0]] ?? colors[0],
+    formal = gear[13] === tuxedo,
+    glasses = gear[6] === 252,
+    shirt = byId[gear[0]]?.v ?? 8,
+    pants = byId[gear[1]]?.v ?? 4,
+    shoes = byId[gear[2]]?.v ?? 3,
+    fabric = pantColor(pants);
   const root = group(parent),
     body = group(root),
-    head = group(body, 0, custom ? 1.84 : 1.73, 0),
+    head = group(body, 0, 1.84, 0),
     legs = [],
     arms = [];
   const shade = shadow(root, 0.87),
     ears = [],
     eyes = [];
-  const markings = skin === 3 || skin === 4;
-  const stripe = new T.Color(fur).multiplyScalar(0.47).getHex();
-  const dark = markings ? 0x34284c : stripe;
+  const dark = new T.Color(fur).multiplyScalar(0.47).getHex();
   const phase = parent === stage ? 0 : parent.children.length * 1.73;
   if (formal) dressBody(body);
-  else if (custom) tailoredTop(body, shirt, fabric);
-  else {
-    oval(body, fabric, 0, 0.55, 0, 0.49, 0.33, 0.41);
-    oval(body, coat, 0, 0.91, 0, 0.54, 0.56, 0.45);
-    drum(body, white, 0, 0.648, 0, 0.492, 0.085);
-    box(body, white, 0, 0.911, 0.443, 0.06, 0.52, 0.045, 0.02);
-    for (let i = 0; i < 3; i++)
-      oval(body, gold, 0.061, 0.79 + i * 0.14, 0.45, 0.028);
-    band(body, shirt === 2 ? navy : gold, 0, 1.22, 0, 0.39, 0.066).rotation.x =
-      pi / 2;
-  }
-  const tail = group(
-    body,
-    custom ? 0.284 : 0.35,
-    custom ? 0.645 : 0.55,
-    custom ? -0.415 : -0.26,
-  );
+  else tailoredTop(body, shirt, fabric);
+  const tail = group(body, 0.284, 0.645, -0.415);
   const curve = [
     [0, 0, 0],
     [0.4, 0.03, -0.21],
@@ -270,25 +204,13 @@ function cat(parent, look, gear = {}) {
   const tailCurve = new T.CatmullRomCurve3(
     curve.map((point) => new T.Vector3(...point)),
   );
-  const tailGeo = geometry("tail" + skin + fur, () => {
+  const tailGeo = geometry("tail" + fur, () => {
     const g = new T.TubeGeometry(tailCurve, 52, 0.131, 12, false);
     const shades = [];
     for (let i = 0; i < g.attributes.position.count; i++) {
       const u = g.attributes.uv.getX(i);
-      const ring =
-        (skin === 1 || skin === 4) &&
-        ((u > 0.44 && u < 0.51) || (u > 0.59 && u < 0.67));
-      const c = new T.Color(
-        u > 0.78
-          ? white
-          : ring
-            ? skin === 4
-              ? fur
-              : stripe
-            : markings
-              ? dark
-              : fur,
-      );
+
+      const c = new T.Color(u > 0.78 ? white : fur);
       shades.push(c.r, c.g, c.b);
     }
     g.setAttribute("color", new T.Float32BufferAttribute(shades, 3));
@@ -299,53 +221,12 @@ function cat(parent, look, gear = {}) {
   mesh(tail, tailGeo, materials.get("tail"), 0, 0, 0);
   oval(tail, white, 0.66, 0.84, -0.36, 0.131);
   box(head, fur, 0, 0.08, 0, 1.83, 1.45, 1.42, 0.61);
-  if (skin === 1)
-    for (let i = -1; i <= 1; i++) {
-      const mark = oval(
-        head,
-        stripe,
-        i * 0.191,
-        0.64,
-        0.493,
-        0.068,
-        i ? 0.206 : 0.278,
-        0.063,
-      );
-      mark.rotation.x = -0.838;
-      mark.rotation.z = i * -0.17;
-    }
-  if (skin === 4) oval(head, dark, 0, 0.119, 0.659, 0.81, 0.234, 0.083);
-  if (!custom) {
-    if (shirt === 1) {
-      oval(body, coat, 0, 1, -0.369, 0.532, 0.431, 0.234);
-      box(body, coat, 0, 0.824, 0.407, 0.533, 0.188, 0.09, 0.04);
-    } else if (shirt === 2) {
-      stroke(
-        body,
-        navy,
-        [
-          [-0.32, 1.18, 0.337],
-          [0, 0.904, 0.472],
-          [0.32, 1.18, 0.337],
-        ],
-        0.03,
-      );
-      oval(body, pink, 0, 0.898, 0.49, 0.064, 0.109, 0.04);
-    } else {
-      const patch = group(body, -0.249, 1, 0.4);
-      patch.rotation.y = -0.43;
-      oval(patch, navy, 0, 0, 0, 0.114, 0.114, 0.029);
-      sparkle(patch, 0, 0.005, 0.033, 0.086, gold);
-    }
-  }
+
   for (const s of [-1, 1]) {
     const ear = group(head, s * 0.593, 0.74, 0);
     ear.rotation.z = -s * 0.32;
     ears.push(ear);
-    if (skin === 3) {
-      oval(ear, dark, 0, 0.106, 0, 0.307, 0.297, 0.205);
-      oval(ear, 0xeb7992, 0, 0.127, 0.146, 0.19, 0.183, 0.076);
-    } else {
+    {
       const earShape = geometry("ear", () => {
         const shape = new T.Shape();
         shape.moveTo(-0.255, -0.115);
@@ -360,7 +241,7 @@ function cat(parent, look, gear = {}) {
           bevelSegments: 5,
         });
       });
-      mesh(ear, earShape, skin === 4 ? dark : fur, 0, 0, -0.077);
+      mesh(ear, earShape, fur, 0, 0, -0.077);
       mesh(ear, earShape, 0xff8493, 0, 0.047, 0.125).scale.set(
         0.616,
         0.643,
@@ -369,55 +250,10 @@ function cat(parent, look, gear = {}) {
     }
     oval(head, white, s * 0.165, -0.188, 0.66, 0.28, 0.214, 0.093);
     oval(head, 0xff7566, s * 0.58, -0.135, 0.605, 0.137, 0.067, 0.048);
-    if (skin === 1 && !hat)
-      for (let i = 0; i < 2; i++) {
-        const sideMark = oval(
-          head,
-          stripe,
-          s * 0.812,
-          0.176 * i,
-          0.411,
-          0.061,
-          0.048,
-          0.173,
-        );
-        sideMark.rotation.y = s * 0.624;
-      }
-    if (skin === 2)
-      for (let i = 0; i < 3; i++)
-        oval(
-          head,
-          ink,
-          s * (0.42 + 0.061 * i),
-          -0.15 + (i % 2) * 0.055,
-          0.692 - i * 0.017,
-          0.018,
-        );
-    if (skin === 3)
-      oval(
-        head,
-        dark,
-        s * 0.364,
-        0.122,
-        0.667,
-        0.223,
-        0.267,
-        0.079,
-      ).rotation.z = s * 0.31;
-    const eye = group(head, s * 0.36, 0.127, markings ? 0.75 : 0.707);
+
+    const eye = group(head, s * 0.36, 0.127, 0.707);
     eyes.push(eye);
-    if (face === 2 && s === 1)
-      stroke(
-        eye,
-        ink,
-        [
-          [-0.101, 0, 0],
-          [0, 0.056, 0],
-          [0.101, 0, 0],
-        ],
-        0.026,
-      );
-    else {
+    {
       oval(eye, ink, 0, 0, 0, 0.111, 0.166, 0.057);
       oval(eye, 0x6a4383, 0, -0.079, 0.041, 0.067, 0.053, 0.014);
       oval(eye, white, -0.026, 0.061, 0.052, 0.041);
@@ -426,7 +262,7 @@ function cat(parent, look, gear = {}) {
     if (!glasses)
       oval(
         head,
-        markings ? white : dark,
+        dark,
         s * 0.365,
         0.399,
         0.657,
@@ -445,118 +281,26 @@ function cat(parent, look, gear = {}) {
         ],
         0.009,
       );
-    if (glasses === 1) {
-      box(
-        head,
-        ink,
-        s * 0.372,
-        0.154,
-        0.709,
-        0.685,
-        0.47,
-        0.151,
-        0.12,
-      ).rotation.z = s * 0.07;
-      box(
-        head,
-        0x39265e,
-        s * 0.372,
-        0.161,
-        0.77,
-        0.573,
-        0.352,
-        0.067,
-        0.102,
-      ).rotation.z = s * 0.07;
-      for (let i = 0; i < 2; i++)
-        box(
-          head,
-          flat(i ? aqua : 0x938cff),
-          s * 0.366 + i * 0.089 - 0.039,
-          0.174,
-          0.806,
-          0.036,
-          0.257,
-          0.012,
-        ).rotation.z = -0.49;
-    }
-    if (glasses === 2) band(head, gold, s * 0.341, 0.134, 0.744, 0.246, 0.035);
-    if (hat === 1) {
-      oval(head, ink, s * 0.908, 0.073, -0.03, 0.184, 0.396, 0.39);
-      oval(head, 0x9445ef, s * 0.984, 0.073, -0.03, 0.187, 0.345, 0.339);
-      oval(head, flat(aqua), s * 1.152, 0.073, -0.03, 0.031, 0.208, 0.207);
-    }
+
     const leg = group(body, s * 0.235, 0.48, 0);
     legs.push(leg);
     const arm = group(body, s * 0.442, 1.129, 0);
     arms.push(arm);
     if (formal) dressLimbs(arm, leg);
-    if (custom) {
-      if (!formal) armwear(arm, shirt);
-      oval(arm, fur, 0, -0.534, 0, 0.151, 0.171, 0.154);
-      oval(arm, fur, -s * 0.098, -0.515, 0.087, 0.07, 0.07, 0.068);
-    }
     if (!formal) {
-      if (pants >= 3) legwear(leg, pants, s);
-      else drum(leg, fabric, 0, -0.107, 0, 0.159, 0.26);
-      if (shoes >= 3) footwear(leg, shoes);
-      else {
-        box(leg, white, 0, -0.395, 0.063, 0.409, 0.133, 0.62, 0.06);
-        box(leg, shoe, 0, -0.284, 0.06, 0.407, 0.233, 0.594, 0.108);
-        box(leg, white, 0, -0.285, 0.294, 0.4, 0.19, 0.197, 0.085);
-        for (let i = 0; i < 2; i++)
-          box(
-            leg,
-            white,
-            0,
-            -0.159,
-            0.083 + i * 0.078,
-            0.197,
-            0.025,
-            0.038,
-            0.011,
-          );
-      }
+      armwear(arm, shirt);
+      if (isTee(shirt)) oval(arm, fur, 0, -0.309, 0, 0.148, 0.194, 0.15);
+      legwear(leg, pants, s);
+      footwear(leg, shoes);
     }
-    if (!custom) {
-      oval(arm, coat, 0, -0.201, 0, 0.172, 0.31, 0.191);
-      drum(arm, white, 0, -0.383, 0, 0.171, 0.101);
-      oval(arm, fur, 0, -0.505, 0, 0.165, 0.19, 0.181);
-      drum(arm, shirt === 2 ? navy : gold, 0, -0.326, 0, 0.175, 0.038);
-      oval(arm, fur, -s * 0.104, -0.46, 0.11, 0.086, 0.093, 0.092);
-    }
-    if (extra === 1)
-      oval(
-        body,
-        pink,
-        s * 0.109,
-        custom ? 1.107 : 1.149,
-        custom ? 0.55 : 0.436,
-        0.158,
-        0.099,
-        0.063,
-      );
-    if (extra === 2)
-      for (let i = 0; i < 3; i++)
-        oval(
-          body,
-          white,
-          s * (0.78 - i * 0.04),
-          1.11 - i * 0.15,
-          -0.35,
-          0.49,
-          0.109,
-          0.13,
-        ).rotation.z = s * 0.52;
+    oval(arm, fur, 0, -0.534, 0, 0.151, 0.171, 0.154);
+    oval(arm, fur, -s * 0.098, -0.515, 0.087, 0.07, 0.07, 0.068);
   }
-  if (extra === 3) necklace(body, formal ? 7 : shirt);
-  if (glasses === 3) shades(head);
-  else if (glasses)
-    box(head, glasses === 1 ? ink : gold, 0, 0.165, 0.754, 0.239, 0.063, 0.06);
+  if (glasses) shades(head);
+  if (gear[5]) cap(head, byId[gear[5]].v);
   oval(head, ink, 0, -0.115, 0.764, 0.085, 0.057, 0.042);
   oval(head, 0xffabb8, -0.012, -0.093, 0.795, 0.039, 0.015, 0.011);
-  if (face === 1) oval(head, ink, 0, -0.264, 0.754, 0.076, 0.094, 0.033);
-  else {
+  {
     oval(head, ink, 0, -0.271, 0.751, 0.12, 0.099, 0.034);
     oval(head, pink, 0, -0.313, 0.777, 0.076, 0.044, 0.014);
     for (const s of [-1, 1])
@@ -571,295 +315,6 @@ function cat(parent, look, gear = {}) {
         0.018,
       );
   }
-  if (mask)
-    box(
-      head,
-      mask === 1 ? ink : pink,
-      0,
-      -0.233,
-      0.756,
-      0.99,
-      0.397,
-      0.136,
-      0.066,
-    );
-  if (hair)
-    for (let i = -1; i <= 1; i++)
-      oval(
-        head,
-        hair === 1 ? 0x682e53 : pink,
-        i * 0.173,
-        0.735,
-        0.42,
-        0.154,
-        hair === 1 ? 0.22 : 0.345,
-        0.188,
-      ).rotation.z = -0.4;
-  if (hat === 1) band(head, 0x713dd4, 0, 0.083, -0.146, 0.935, 0.084);
-  if (hat === 2) {
-    drum(head, gold, 0, 0.907, 0, 0.371, 0.244, 1.13);
-    for (let i = 0; i < 6; i++)
-      drum(
-        head,
-        gold,
-        0.307 * Math.cos((i * pi) / 3),
-        1.085,
-        0.307 * Math.sin((i * pi) / 3),
-        0.116,
-        0.255,
-        0.03,
-        5,
-      );
-  }
-  if (hat === 3) {
-    drum(head, ink, 0, 0.84, 0, 0.55, 0.09);
-    drum(head, ink, 0, 1.07, 0, 0.339, 0.438, 1.16);
-    drum(head, pink, 0, 0.979, 0, 0.363, 0.094);
-  }
-  const buddy = group(root, 1.08, 0.56, 0.27),
-    aura = group(root),
-    tracks = group(root);
-  if (has(3) || has(4)) {
-    const v = variant(3),
-      tint = paint(4, 0x552338);
-    if (v === 0)
-      for (const s of [-1, 1])
-        for (let i = 0; i < 7; i++)
-          oval(
-            head,
-            tint,
-            s * (0.63 + 0.055 * Math.sin(i * 2)),
-            0.73 - i * 0.13,
-            0.47,
-            0.105,
-          );
-    else if (v === 1)
-      for (let i = 0; i < 13; i++)
-        oval(
-          head,
-          tint,
-          0.565 * Math.cos(i * 2.4),
-          0.746 + 0.18 * Math.sin(i * 2.4),
-          i % 2 ? 0.28 : -0.09,
-          0.301,
-        );
-    else if (v === 3 || v === 7)
-      for (const s of v === 3 ? [-1, 1] : [0])
-        oval(head, tint, s * 0.515, 0.935, 0, 0.298);
-    else
-      for (let j = 0; j < 5; j++)
-        oval(
-          head,
-          tint,
-          (j - 2) * 0.164,
-          0.735,
-          0.401,
-          0.118 + (v % 3) * 0.035,
-          0.157 + v * 0.025,
-          0.156,
-        ).rotation.z = (v - 5) * 0.24 + j * 0.065;
-  }
-  if (has(5)) {
-    const c = paint(5),
-      v = variant(5);
-    if (v === 7) band(head, c, 0, 1.175, 0, 0.475, 0.052).rotation.x = pi / 2;
-    else if (v === 3 || v === 8) {
-      drum(head, c, 0, 0.84, 0, 0.589, 0.086);
-      drum(head, c, 0, 1.115, 0, 0.396, 0.61, v === 3 ? 0.025 : 0.617);
-    } else if (v === 4 || v === 9) {
-      drum(head, c, 0, 0.957, 0, 0.076, 0.42);
-      for (const s of [-1, 1])
-        oval(head, c, 0.15 * s, 1.11, 0, 0.191, 0.099, 0.085).rotation.z =
-          s * 0.48;
-    } else {
-      drum(head, c, 0, 0.807, 0, 0.48 + v * 0.031, 0.127);
-      oval(head, c, 0, 0.85, 0, 0.45, 0.22 + v * 0.022, 0.41);
-      sparkle(head, 0, 0.883, 0.421, 0.11, gold);
-    }
-  }
-  if (has(6))
-    for (const s of [-1, 1]) {
-      const v = variant(6);
-      if (v === 5 && s === 1) continue;
-      if (v % 3 === 0)
-        box(
-          head,
-          paint(6),
-          s * 0.334,
-          0.141,
-          0.796,
-          0.624,
-          0.264,
-          0.098,
-          0.047,
-        );
-      else
-        band(head, paint(6), s * 0.36, 0.142, 0.801, 0.194 + 0.009 * v, 0.036);
-    }
-  if (has(7)) {
-    const v = variant(7);
-    for (const s of [-1, 1])
-      oval(
-        head,
-        paint(7),
-        s * 0.394,
-        0.321,
-        0.687,
-        0.109,
-        0.029,
-        0.035,
-      ).rotation.z = s * (v - 4) * 0.17;
-    oval(
-      head,
-      ink,
-      0,
-      -0.268,
-      0.8,
-      0.053 + v * 0.011,
-      0.023 + 0.026 * (v % 4),
-      0.019,
-    );
-  }
-  if (has(9))
-    box(
-      head,
-      paint(9),
-      0,
-      -0.248,
-      0.818,
-      0.858 + 0.042 * variant(9),
-      0.337,
-      0.121,
-      0.06,
-    );
-  if (has(10)) {
-    box(body, paint(10), 0, 0.951, -0.505, 0.832, 0.791, 0.422, 0.155);
-    box(body, white, 0, 0.863, -0.733, 0.611, 0.357, 0.132, 0.064);
-    for (const s of [-1, 1])
-      box(body, paint(10), s * 0.286, 1.05, 0.369, 0.088, 0.48, 0.073, 0.031);
-  }
-  if (has(11)) {
-    box(body, gold, 0.456, 0.82, -0.523, 0.026, 0.325, 0.026);
-    sparkle(body, 0.456, 0.62, -0.52, 0.134, paint(11));
-  }
-  if (has(12) && [0, 3].includes(variant(12)))
-    for (const s of [-1, 1])
-      oval(
-        body,
-        paint(12),
-        s * 0.138,
-        1.071,
-        custom ? 0.552 : 0.485,
-        0.166,
-        0.076 + 0.011 * variant(12),
-        0.049,
-      ).rotation.z = s * 0.18;
-  // Formerly every neck accessory was drawn as the same bow.
-  if (has(12)) {
-    const v = variant(12),
-      c = paint(12),
-      z = custom ? 0.55 : 0.481;
-    if (v === 1) {
-      band(body, c, 0, 1.094, 0, 0.49, 0.078).rotation.x = pi / 2;
-      box(body, c, 0.156, 0.923, z, 0.133, 0.336, 0.057, 0.024).rotation.z =
-        0.15;
-    } else if (v === 4) {
-      oval(body, c, 0, 1.08, z, 0.066, 0.059, 0.042);
-      oval(body, c, 0, 0.915, z, 0.071, 0.149, 0.032);
-    } else if (v === 6) {
-      stroke(
-        body,
-        c,
-        [
-          [-0.36, 1.147, 0.334],
-          [0, 0.908, z],
-          [0.369, 0.626, 0.35],
-        ],
-        0.059,
-      );
-    } else if ([2, 8, 9].includes(v)) {
-      stroke(
-        body,
-        v === 2 ? c : gold,
-        [
-          [-0.279, 1.139, z - 0.117],
-          [0, 0.89, z],
-          [0.279, 1.139, z - 0.117],
-        ],
-        0.016,
-      );
-      if (v === 9)
-        for (let i = 0; i < 4; i++)
-          oval(
-            body,
-            c,
-            0.055 * Math.sin((i * pi) / 2),
-            0.843 + 0.055 * Math.cos((i * pi) / 2),
-            z,
-            0.055,
-            0.055,
-            0.025,
-          );
-      else {
-        oval(body, gold, 0, 0.833, z, 0.109, 0.109, 0.03);
-        oval(body, c, 0, 0.833, z + 0.023, 0.085, 0.085, 0.023);
-        sparkle(body, 0, 0.833, z + 0.046, 0.059, gold);
-      }
-    }
-  }
-  if (has(13) && !formal) {
-    const v = variant(13);
-    if (v === 6) sign(body, "67", 0, 0.91, 0.472, 0.45, 0.213, "#352655");
-    else if (v === 4 || v === 9) {
-      drum(head, 0x478e48, 0, 0.95, 0, 0.061, 0.34);
-      oval(head, 0x88cc51, 0.19, 1.12, 0, 0.26, 0.124, 0.08).rotation.z = 0.39;
-    } else {
-      band(body, paint(13), 0, 1.134, 0, 0.522, 0.098).rotation.x = pi / 2;
-      sparkle(head, 0, 0.609, 0.584, 0.164, paint(13));
-    }
-  }
-  if (has(14)) {
-    const v = variant(14);
-    oval(buddy, paint(14), 0, 0, 0, 0.28, 0.234 + v * 0.012, 0.26);
-    for (const s of [-1, 1]) {
-      oval(buddy, ink, 0.096 * s, 0, 0.24, 0.029, 0.06, 0.021);
-      oval(
-        buddy,
-        paint(14),
-        0.158 * s,
-        0.219,
-        0,
-        0.069,
-        0.061 + 0.021 * v,
-        0.086,
-      );
-    }
-  }
-  if (has(15))
-    for (let i = 0; i < 7; i++) {
-      const a = (i * pi * 2) / 7;
-      sparkle(
-        aura,
-        Math.sin(a),
-        0.384 + i * 0.263,
-        Math.cos(a),
-        0.069,
-        flat(paint(15)),
-      );
-    }
-  if (has(16))
-    for (let i = 0; i < 6; i++)
-      oval(
-        tracks,
-        flat(paint(16)),
-        i % 2 ? 0.184 : -0.184,
-        0.077,
-        -0.35 - i * 0.281,
-        0.11,
-        0.015,
-        0.153,
-      );
-  const born = performance.now() / 1000;
 
   let stride = 0,
     motion = 0,
@@ -884,17 +339,11 @@ function cat(parent, look, gear = {}) {
       y = 0,
       hit = 0,
       push = 0,
-      activeEmote = emote,
+      activeEmote = 0,
       sitting = false,
       speed = 0,
     ) {
-      const entry = has(18) ? Math.max(0, 1 - (t - born) / 1.2) : 0;
-      const style = variant(17);
-      const action = entry ? variant(18) + 5 : (activeEmote ?? emote);
-      dance = dance || entry > 0;
-      buddy.position.y = 0.57 + 0.13 * Math.sin(4 * t);
-      aura.rotation.y = t * 1.9;
-      tracks.visible = run;
+      const action = activeEmote ?? 0;
 
       const ease = 1 - Math.exp(-14 * dt);
       motion += (Number(run) - motion) * ease;
@@ -907,7 +356,7 @@ function cat(parent, look, gear = {}) {
       stride +=
         dt *
         (speed ? Math.min(1.43, 0.48 + speed * 0.13) : 1) *
-        (8 + motion * (6 + style * 0.64));
+        (8 + motion * 6);
       const walk = Math.sin(stride) * motion * (1 - airborne);
       const breathe = Math.sin(t * 3.4 + phase);
       const beat = Math.sin(t * (8 + (action % 4) * 1.3) + phase),
@@ -920,8 +369,7 @@ function cat(parent, look, gear = {}) {
         0.175 * motion - 0.23 * airborne - 0.42 * hit + 0.245 * push;
       body.rotation.z = 1.53 * tumble + 0.065 * walk + beat * danceMix * 0.135;
       if (sitting) body.position.y += 0.31;
-      if (entry) body.position.y += Math.sin(entry * pi) * 0.48;
-      body.rotation.z += motion * Math.sin(stride) * style * 0.021;
+
       if (dance && action === 2) spin += dt * 6.28;
       else spin += Math.atan2(-Math.sin(spin), Math.cos(spin)) * ease;
       body.rotation.y = spin + 0.126 * walk;
@@ -929,12 +377,10 @@ function cat(parent, look, gear = {}) {
       head.rotation.x =
         -0.096 * motion + 0.069 * danceMix * beat + 0.073 * impact;
       head.rotation.y = 0.095 * Math.sin(t * 1.72 + phase);
-      tail.rotation.z = 0.28 * Math.sin(t * 4 + phase) + 0.23 * motion;
-      tail.rotation.y = 0.31 * Math.sin(t * 3 + phase);
-      if (custom) {
-        tail.rotation.z = 0.155 * Math.sin(t * 4 + phase) - 0.057;
-        tail.rotation.y = 0.142 * Math.sin(t * 3 + phase);
-      }
+
+      tail.rotation.z = 0.155 * Math.sin(t * 4 + phase) - 0.057;
+      tail.rotation.y = 0.142 * Math.sin(t * 3 + phase);
+
       shade.position.y = (0.08 - y) / root.scale.y;
       shade.scale.x = 1.77 - 0.54 * airborne + 0.17 * impact;
       shade.visible = !fall;
@@ -946,8 +392,7 @@ function cat(parent, look, gear = {}) {
           leg = legs[i];
         ears[i].rotation.z =
           -s * (0.32 + 0.045 * breathe + 0.257 * impact + 0.09 * walk);
-        eyes[i].scale.y = blink * (has(8) ? 0.49 + variant(8) * 0.119 : 1);
-        if (has(8)) eyes[i].rotation.z = s * (variant(8) - 4) * 0.088;
+        eyes[i].scale.y = blink;
         leg.rotation.x = s * (walk * 0.94 + airborne * 0.67) - 0.19 * airborne;
         leg.position.y = 0.48 + 0.126 * Math.max(0, s * walk);
         leg.rotation.z =
@@ -981,7 +426,7 @@ function cat(parent, look, gear = {}) {
             pose * danceMix +
             1.44 * airborne +
             hit * 0.92);
-        if (custom) fitPose(arm, leg, s);
+        fitPose(arm, leg, s);
       }
     },
   };
@@ -1344,14 +789,7 @@ function resize() {
 }
 window.addEventListener("resize", resize);
 resize();
-let dancing = 0,
-  previewRun = 0,
-  previewAction;
-export function groove(slot = 20, variant) {
-  previewRun = slot === 16 || slot === 17 ? performance.now() + 2400 : 0;
-  previewAction = slot === 19 ? 5 + variant : undefined;
-  dancing = performance.now() + 2400;
-}
+
 function clearSeats() {
   chairs.traverse((m) => {
     if (m.isInstancedMesh) m.dispose();
@@ -1411,7 +849,7 @@ export function update(next, id, select = "", pick) {
     tag.type = "button";
     tag.dataset.seat = p.id;
     tag.onclick = () => onPick?.(p.id);
-    if (p.gear[23] != null) tag.style.borderColor = items[p.gear[23]].color;
+
     document.querySelector("#tags").append(tag);
     c.tag = tag;
     c.angle = a;
@@ -1639,17 +1077,7 @@ function frame(ms) {
     scene.fog.density = 0.021;
     if (hero) {
       hero.root.rotation.y = turn + Math.sin(t * 0.8) * 0.076;
-      hero.animate(
-        t,
-        ms < previewRun,
-        ms < dancing && ms >= previewRun,
-        false,
-        dt,
-        0,
-        0,
-        0,
-        previewAction,
-      );
+      hero.animate(t, false, false, false, dt, 0, 0, 0, 0);
     }
     const tight = a < 1.09;
     const dist = tight ? Math.max(14.55, 5.4 / a) : 8.98;
@@ -1776,19 +1204,16 @@ function frame(ms) {
       removed = room.removed === p.id && room.phase === "verdict";
     const spy = (final && room.impostor === p.id) || (removed && room.caught);
     const win = final && (room.winner === "Impostor") === spy;
-    const d = (room.since + elapsed() - (p.at || 0)) / 1000;
-    const gesture = d < 2 || win || removed || spy || draw?.to === p.id;
+    const gesture = win || removed || spy || draw?.to === p.id;
     const em = win
-      ? p.gear[19] != null
-        ? 5 + (p.gear[19] % 10)
-        : Math.round(c.angle * 7) % 4
+      ? Math.round(c.angle * 7) % 4
       : spy
         ? 11
         : removed
           ? 4
           : draw?.to === p.id
             ? 3
-            : p.emote;
+            : 0;
     c.root.visible = !menu && (!p.out || removed || win || spy);
     if (!c.root.visible) {
       tag.hidden = true;
@@ -1908,3 +1333,81 @@ function frame(ms) {
 scene.background = new T.Color(0x110e21);
 scene.fog = new T.FogExp2(0x150f23, 0.022);
 requestAnimationFrame(frame);
+// Render a single isolated garment per frame. Share geometry, materials and GPU context.
+const photos = new Map();
+let target;
+function photograph({ id, slot, v }) {
+  const size = 160,
+    studio = new T.Scene(),
+    mannequin = new T.Group();
+  studio.add(mannequin, new T.HemisphereLight(0xfffaff, 0x9282b9, 1.8));
+  for (const [x, y, z, c] of [
+    [-2, 4, 3, 0xffeee0],
+    [2, 2, -2, 0xaabaff],
+  ]) {
+    const lamp = new T.DirectionalLight(c, 2.4);
+    lamp.position.set(x, y, z);
+    studio.add(lamp);
+  }
+  if (slot === 0) tailoredTop(mannequin, v, 0x181a24);
+  if (slot === 13) dressBody(mannequin);
+  if (slot === 5) cap(mannequin, v);
+  if (slot === 6) shades(mannequin);
+  for (const s of [-1, 1]) {
+    const arm = group(mannequin, 0.46 * s, 1.129, 0),
+      leg = group(mannequin, 0.235 * s, 0.48, 0);
+    arm.rotation.z = s * 0.48;
+    if (slot === 0) armwear(arm, v);
+    if (slot === 13) dressLimbs(arm, leg);
+    if (slot === 1) legwear(leg, v, s);
+    if (slot === 2) footwear(leg, v);
+  }
+  mannequin.rotation.set(slot === 5 ? 0.24 : 0.12, -0.36, 0);
+  const box = new T.Box3().setFromObject(mannequin),
+    extent = box.getSize(new T.Vector3());
+  mannequin.position.sub(box.getCenter(new T.Vector3()));
+  const d = Math.max(extent.x, extent.y) * 0.55;
+  const lens = new T.OrthographicCamera(-d, d, d, -d, 0.01, 10);
+  lens.position.z = 4;
+  target ??= new T.WebGLRenderTarget(size, size, {
+    samples: 2,
+    colorSpace: T.SRGBColorSpace,
+  });
+  const pixels = new Uint8Array(size * size * 4),
+    prev = renderer.getRenderTarget();
+  try {
+    renderer.setRenderTarget(target);
+    renderer.render(studio, lens);
+    renderer.readRenderTargetPixels(target, 0, 0, size, size, pixels);
+  } finally {
+    renderer.setRenderTarget(prev);
+  }
+  const tile = document.createElement("canvas");
+  tile.width = tile.height = size;
+  const ctx = tile.getContext("2d"),
+    im = ctx.createImageData(size, size);
+  for (let y = 0; y < size; y++)
+    im.data.set(
+      pixels.subarray(y * size * 4, (y + 1) * size * 4),
+      (size - y - 1) * size * 4,
+    );
+  ctx.putImageData(im, 0, 0);
+  photos.set(id, tile.toDataURL());
+}
+export function fillTiles(container) {
+  const queue = [];
+  for (const img of container.querySelectorAll("img[data-photo]")) {
+    const id = +img.dataset.photo;
+    if (photos.has(id)) img.src = photos.get(id);
+    else queue.push(img);
+  }
+  const step = () => {
+    const img = queue.shift();
+    if (!img?.isConnected) return;
+    const id = +img.dataset.photo;
+    if (!photos.has(id)) photograph(byId[id]);
+    img.src = photos.get(id);
+    if (queue.length) requestAnimationFrame(step);
+  };
+  if (queue.length) requestAnimationFrame(step);
+}

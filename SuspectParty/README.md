@@ -1,11 +1,11 @@
-# Suspect Party 3.1 – The Mansion Update
+# Suspect Party 3.2 – Spind & Kamera
 
 Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
 
 ## Die erste Partie
 
 1. ZIP vollständig entpacken. Node.js ab 22.13 und einen Browser mit WebGL 2 verwenden. In Windows **Spielen.cmd** starten und das Fenster offen lassen. Alternativ im entpackten Ordner `npm start` ausführen und [lokal spielen](http://127.0.0.1:3210/). Die ZIP enthält bereits die benötigten Laufzeitdateien.
-2. Unter **Umkleide** einen Namen und ein Outfit wählen. **Noir** schaltet den kostenlosen Dreiteiler ein und aus. Speichern übernimmt die Auswahl für die nächsten Sitzungen.
+2. Im **Spind** eine Kategorie und eine Kachel wählen. Die Figur durch Ziehen drehen. Der Haken zeigt die gespeicherte Auswahl, der goldene Rahmen die Anprobe. Über **Sets & Spielername** die Kombination benennen und **Ausrüsten & speichern** drücken. Noir und seine Einzelteile sind kostenlos. Gesperrte Varianten lassen sich anprobieren. Zurücksetzen verwirft die Anprobe.
 3. Einen Raum erstellen und den Link oder den sechsstelligen Code teilen. 127.0.0.1 funktioniert nur auf demselben Rechner. Für einen lokalen Versuch getrennte Browserprofile verwenden. Für eine private Rollenverteilung bekommt jede Person ihren eigenen Bildschirm.
 4. Der Host wählt ein Thema oder lässt **Alle** für eine zufällige Kategorie stehen. Alle Anwesenden inklusive Host klicken **Bereit**. Der Host startet. Über das Menü oben links lässt sich die Lobby vollständig ein- und ausklappen.
 5. Die Rollenkarte privat lesen. Im eigenen Zug ein Hinweiswort eingeben. Nach der Diskussion eine Figur oder deren Namensschild auswählen und erst nach Prüfung bestätigen. Auch Überspringen ist möglich. Der Host entscheidet nach dem Finale über Revanche oder Rückkehr in die Lobby.
@@ -14,7 +14,7 @@ Für Sprachchat Mikrofon nur bei Bedarf freigeben. Direkte WebRTC-Verbindungen e
 
 ## In der Mansion
 
-Mit WASD oder den Pfeiltasten relativ zur Kamera laufen. Shift beschleunigt, die Leertaste springt. Die Maus bei gedrückter Taste ziehen und mit dem Mausrad zoomen. In den Einstellungen lässt sich die Empfindlichkeit ändern. G öffnet das Emote-Rad, T tanzt. Auf großen Desktop-Fenstern öffnet Enter den Lobbychat. Escape beendet die Texteingabe oder schließt einen Dialog.
+Mit WASD oder den Pfeiltasten relativ zur Kamera laufen. Shift beschleunigt, die Leertaste springt. Ein Klick in die freie Spielfläche aktiviert die Maussteuerung. Mit der Maus horizontal und vertikal umsehen, mit dem Mausrad zoomen. Esc gibt den Mauszeiger frei. Bei fehlender Browserunterstützung die Kamera durch Ziehen drehen. Die Empfindlichkeit lässt sich unter Kamera ändern. Auf großen Desktop-Fenstern öffnet Enter den Lobbychat. Escape beendet die Texteingabe oder schließt einen Dialog.
 
 In der Nähe von Sofa, Atelier, Grammophon, Schatztruhe oder Pokalen **E** drücken oder den eingeblendeten Knopf antippen. Auf dem Sofa erneut E zum Aufstehen drücken. Auf kleinen Bildschirmen das Menü einklappen, damit der Joystick und die Aktionstasten sichtbar sind. Zum Rennen den Stick weit auslenken. Die Kamera lässt sich mit einer Wischbewegung drehen und mit zwei Fingern zoomen.
 
@@ -26,12 +26,14 @@ Vor dem Update den alten Server beenden und den gesamten Ordner `data` sichern. 
 
 ## Veröffentlichung über GitHub und Render
 
-Für eine bestehende 3.0-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
+Beim ersten Laden eines alten Profils übernimmt der Server Charakterfarbe, Premiumteile und benannte Sets. Für jeden unterschiedlichen entfernten Kistengegenstand wird eine noch fehlende Variante des neuen Katalogs gutgeschrieben, bis alle fünf vorhanden sind. Die Anzahl ausgemusterter Teile bleibt im Profil erhalten. Nicht mehr unterstützte Slots entfallen. Die Standardkombination besteht aus Mint, Blue Hour und Cloud. Vorhandene Kisten bleiben bei voller Sammlung im Profil. Weitere Kisten gibt es nur bis zur vollständigen Sammlung.
 
-1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/mansion-31`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
+Für eine bestehende 3.0- oder 3.1-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
+
+1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/locker-32`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
 2. Aus der bisherigen Spielversion nur die obsoleten Modusdateien entfernen, soweit noch vorhanden. Dazu gehören anime.js, content.js, deck.js, terms.json, geo.json und map0.jpg bis map8.jpg. Vorhandene eigene Erweiterungen separat prüfen.
 3. Im Projektordner `npm install` und `npm test` ausführen. Mit `git status --short` und `git diff` die Änderungen kontrollieren, die gewünschten Dateien mit `git add` vormerken und die Auswahl mit `git diff --cached --stat` prüfen.
-4. Mit `git commit -m "Suspect Party 3.1 – The Mansion Update"` und `git push -u origin update/mansion-31` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
+4. Mit `git commit -m "Suspect Party 3.2 – Spind & Kamera"` und `git push -u origin update/locker-32` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
 5. In Render den bisherigen Dienst, das Stammverzeichnis, die Datenbankvariablen und den verbundenen Branch prüfen. Je nach Einstellung startet der [Deploy](https://render.com/docs/deploys) automatisch oder über **Manual Deploy → Deploy latest commit**. Den folgenden Abschnitt zur Speicherung vor dem ersten Deploy beachten.
 6. Im Browser die öffentliche HTTPS-Adresse öffnen und ein bekanntes Testprofil samt Inventar prüfen. Einen Raum per Link und Code mit zwei weiteren Profilen betreten und bis zur Revanche durchspielen. Bei Problemen den vorherigen Commit erneut ausliefern und vor einem Datenimport die Ursache untersuchen.
 

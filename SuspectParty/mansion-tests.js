@@ -76,6 +76,16 @@ try {
   const code = a.room.code;
   b.send("join", { code });
   await wait(() => b.moves?.length === 2);
+  a.send("edit", {
+    gear: { 0: 241, 1: 255, 2: 250, 5: 256, 6: 252, 8: 84, 10: 261 },
+    look: [4],
+  });
+  await wait(
+    () => b.room.players.find((q) => q.id === a.profile.id)?.gear[0] === 241,
+  );
+  const model = b.room.players.find((q) => q.id === a.profile.id);
+  assert.deepEqual(model.gear, { 0: 241, 1: 255, 2: 250, 5: 256, 6: 252 });
+  assert.equal(model.look[0], 4);
   const pos = () => b.moves.find((m) => m[0] === a.profile.id);
   a.send("walk", { x: 40, z: -400 });
   await delay(160);

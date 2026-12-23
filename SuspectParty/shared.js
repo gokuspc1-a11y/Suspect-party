@@ -8,45 +8,5 @@ export const colors = [
   "#faf0db",
   "#596079",
 ];
-export const cosmetics = [
-  ["Fell", "Einfarbig", "Tiger", "Sommersprossen", "Panda", "Waschbär"],
-  ["Frisur", "Natur", "Tolle", "Punk"],
-  ["Gesicht", "Grinsen", "Erstaunt", "Zwinkern"],
-  ["Kopfbedeckung", "Ohne", "Kopfhörer", "Krone", "Zylinder"],
-  ["Brille", "Ohne", "Sonnenbrille", "Rund", "Sonnenbrille · Schwarz"],
-  ["Maske", "Ohne", "Ninja", "Bonbon"],
-  [
-    "Oberteil",
-    "College",
-    "Hoodie",
-    "Matrose",
-    "Oversize-Hoodie",
-    "Lederjacke + T-Shirt",
-    "Rollkragen · Schwarz",
-    "College · Weiß",
-    "Noir · Sakko & Weste",
-  ],
-  [
-    "Hose",
-    "Denim",
-    "Beere",
-    "Minze",
-    "Cargo · Schwarz",
-    "Baggy-Jeans · Blau",
-    "Noir · Anzughose",
-  ],
-  [
-    "Schuhe",
-    "Sneaker",
-    "Gold",
-    "Lila",
-    "Sneaker · Weiß",
-    "High-Tops · Schwarz-Rot",
-    "Noir · Lederschuhe",
-  ],
-  ["Accessoires", "Ohne", "Schleife", "Flügel", "Silberkette"],
-  ["Komplettoutfits", "Eigenes", "Disco", "König · 100 XP", "Kosmos · 250 XP"],
-  ["Emote", "Groove", "Hüpftanz", "Wirbel", "Disco-Pose", "Winken"],
-];
-export const defaultLook = [0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0];
+export const defaultLook = Array(13).fill(0);
 export const introLength = (n) => 5900 + n * 1820;

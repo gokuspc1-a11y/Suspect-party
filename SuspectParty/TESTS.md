@@ -1,3 +1,9 @@
+# Suspect Party 3.2 – Spind und Kamera
+
+- **Automatisch** prüft npm test unter anderem die Migration älterer Looks und Sets, wiederholte Migration, Inventarberechtigungen, alle Kistentypen, volle Sammlung, Multiplayer-Kleidung, Reconnect und Spielphasen.
+- **Browser** mit lokalem Chrome und isolierten Testprofilen. Spind am Desktop und bei 390 × 844, Anprobe der Varianten, Filter, Set, Drehung, Noir, Kisten, drei Clients und synchronisierte Änderungen. Pointer Lock per Klick, Esc, Chat, erneuter Klick und automatische Freigabe beim Start. Niedrige Grafikstufe mit zwei simulierten Gegenstellen bis zur abgegebenen Stimme.
+- Stichproben mit Software-WebGL. Keine vollständige Prüfung aller Kombinationen in jedem Animationsframe oder auf echter mobiler Hardware.
+
 # Suspect Party 3.1 – Abnahme
 
 ## Mansion und Showdown

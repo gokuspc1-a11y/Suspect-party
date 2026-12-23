@@ -121,58 +121,8 @@
 .opening {
   animation: unlock 1.5s both;
 }
-.wheel {
-  width: 18rem;
-  aspect-ratio: 1;
-  position: relative;
-  margin: 1rem auto;
-  border-radius: 50%;
-  background: radial-gradient(circle, #50309b, #150933);
-  border: 4px solid #9979ff;
-}
-.wheel button {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  font-size: 0.89rem;
-  width: 6.4rem;
-  transform: translate(-50%, -50%) rotate(calc(var(--i) * 45deg))
-    translateY(-7.3rem) rotate(calc(var(--i) * -45deg));
-}
-button.noir {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  text-align: left;
-  background: linear-gradient(118deg, #34394e, #161622 64%, #2c2634);
-  color: #fffaf0;
-  border: 2px solid #d6b376;
-  padding: 9px 14px;
-}
-.noir span {
-  flex: 1;
-  letter-spacing: 0.04em;
-  font-size: 1.2rem;
-}
-.noir small {
-  display: block;
-  color: #e4e0ed;
-  font-size: 0.78rem;
-  letter-spacing: normal;
-}
-.noir b {
-  font-size: 0.84rem;
-  color: #ffe09f;
-}
-.noir[aria-pressed="true"] {
-  border-color: #65ffe1;
-}
-.noir[aria-pressed="true"] b {
-  color: #65ffe1;
-}
 #room:not([data-phase="lobby"]) #manor,
 #hop,
-#emotes,
 #pad {
   display: none;
 }
@@ -263,7 +213,6 @@ button.noir {
     display: none;
   }
   #hop,
-  #emotes,
   #pad {
     display: block;
     border-radius: 50%;
@@ -284,8 +233,7 @@ button.noir {
     border-radius: 50%;
     background: #ffdfaad9;
   }
-  #hop,
-  #emotes {
+  #hop {
     right: 5%;
     bottom: 18%;
     width: 54px;
@@ -293,9 +241,7 @@ button.noir {
     font-size: 1.55rem;
     padding: 0;
   }
-  #emotes {
-    bottom: calc(18% + 63px);
-  }
+
   #use {
     bottom: 32%;
   }
@@ -308,9 +254,7 @@ button.noir {
   #hop {
     bottom: 5%;
   }
-  #emotes {
-    bottom: calc(5% + 59px);
-  }
+
   #keys {
     display: none;
   }
@@ -332,4 +276,193 @@ button.noir {
   max-height: 46vh;
   overflow: auto;
   justify-content: flex-start;
+}
+.editor #panel {
+  width: min(47vw, 39rem);
+  padding: 1.15rem;
+  background: linear-gradient(145deg, #322047f7, #161024fa 55%);
+  border: 1px solid #c9a1f638;
+  scrollbar-width: thin;
+}
+#locker {
+  font-size: 0.87rem;
+  display: grid;
+  gap: 0.7rem;
+  min-width: 0;
+}
+#locker nav,
+#locker #sets,
+#locker footer,
+#locker .tools,
+#locker .tools div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+#locker button {
+  padding: 0.37rem 0.65rem;
+  background: #ffffff09;
+  border-radius: 0.58rem;
+}
+#locker nav button[aria-pressed="true"],
+#locker #applyKit {
+  background: linear-gradient(120deg, #ffdf94, #efae53);
+  color: #281532;
+  font-weight: 900;
+}
+#locker .tools {
+  justify-content: space-between;
+  margin-bottom: 0.6rem;
+}
+#locker .tools div button {
+  color: var(--tone);
+  padding: 0.32rem 0.5rem;
+}
+#locker .tools button[aria-pressed="true"] {
+  border-color: var(--tone, #ffda88);
+}
+#locker .tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+#locker .tiles button {
+  position: relative;
+  display: grid;
+  gap: 0.12rem;
+  padding: 0.24rem 0.16rem 0.38rem;
+  background: radial-gradient(
+    ellipse at 50% 70%,
+    color-mix(in srgb, var(--tone) 34%, #20142f),
+    #20142f
+  );
+  border-bottom: 3px solid var(--tone);
+  transition: 0.18s;
+}
+#locker .tiles button[aria-pressed="true"] {
+  outline: 2px solid #ffdc80;
+  outline-offset: 1px;
+  box-shadow: 0 0 16px #f8b94f36;
+}
+#locker .tiles img,
+#locker i {
+  height: clamp(54px, 10vh, 104px);
+  max-width: 100%;
+  margin: auto;
+  filter: drop-shadow(0 5px 5px #09031766);
+  transition: transform 0.2s;
+}
+#locker .tiles button:hover img {
+  transform: translateY(-3px) scale(1.05);
+}
+#locker .tiles b {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.4rem;
+  color: #ffe098;
+}
+#locker i {
+  aspect-ratio: 1;
+  border-radius: 100%;
+  background:
+    radial-gradient(circle at 34% 26%, #ffffff87, transparent 37%, #13032665),
+    var(--swatch);
+}
+#locker article {
+  margin-top: 0.7rem;
+  border-left: 3px solid var(--tone);
+  padding: 0.3rem 0.6rem;
+  color: #e5daef;
+}
+#locker article strong,
+#locker article small {
+  color: var(--tone);
+}
+#locker article strong {
+  font-size: 1.1rem;
+}
+#locker section {
+  position: relative;
+}
+#locker footer {
+  position: sticky;
+  bottom: 0;
+  background: #1a1229;
+  z-index: 1;
+}
+#locker #applyKit {
+  flex: 1;
+  padding: 0.72rem;
+}
+#locker summary {
+  cursor: pointer;
+  color: #dbc6ed;
+}
+#locker details input {
+  margin-top: 0.3rem;
+}
+.turnHint {
+  position: fixed;
+  left: 73%;
+  bottom: 5vh;
+  transform: translateX(-50%);
+  color: #ffe1a0;
+  pointer-events: none;
+}
+.editor #panel {
+  animation: none;
+}
+@media (max-aspect-ratio: 109/100) {
+  .editor #panel {
+    width: 95vw;
+    max-height: 46vh;
+  }
+  .turnHint {
+    left: 50%;
+    bottom: 49%;
+  }
+  #locker .tiles {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (min-aspect-ratio: 110/100) {
+  #overlay.editor {
+    align-items: start;
+    padding-top: 4vh;
+  }
+  .editor #panel {
+    max-height: 92vh;
+  }
+}
+#locker article {
+  scroll-margin-bottom: 5rem;
+}
+#locker button {
+  scroll-margin-block: 1rem 4rem;
+}
+@media (max-aspect-ratio: 109/100) {
+  #locker nav {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 0.22rem;
+  }
+  #locker nav button {
+    flex: none;
+  }
+  #locker .tools button {
+    padding: 0.32rem 0.4rem;
+  }
+  #locker .tiles img,
+  #locker i {
+    height: clamp(48px, 7vh, 80px);
+  }
+  #locker .tiles button {
+    font-size: 0.77rem;
+  }
+  #locker footer {
+    position: static;
+  }
+  .editor #panel {
+    scrollbar-width: thin;
+  }
 }

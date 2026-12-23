@@ -1,10 +1,11 @@
+import { openLocker } from "./locker.js";
 import { controls, moves } from "./mansion.js";
-import { colors, cosmetics, defaultLook } from "./shared.js";
-import { preview, quality, update, groove, elapsed, shot } from "./world.js";
+import { colors, defaultLook } from "./shared.js";
+import { preview, quality, update, elapsed, shot } from "./world.js";
 import { mix, unlock, cue } from "./audio.js";
 import { voiceChat } from "./voice.js";
 import { mount } from "./expansion.js";
-import { items, boxes, tuxedo } from "./party.js";
+import { boxes } from "./party.js";
 import { language, tr } from "./locale.js";
 
 const $ = (id) => document.getElementById(id);
@@ -72,8 +73,6 @@ let ws,
   room,
   screen = "",
   mode = 0,
-  draft,
-  draftGear,
   invite,
   toastTimer,
   duplicate = false,
@@ -118,16 +117,13 @@ $("fold").onclick = () => {
   $("fold").setAttribute("aria-expanded", !folded);
 };
 function drawProfile() {
-  $("avatar").textContent = items[profile.gear[22]]?.name || "★";
-  document.querySelector(".user").style.background =
-    items[profile.gear[21]]?.color || "";
+  $("avatar").textContent = "★";
   $("loot").textContent = "▣ " + tr("Kisten") + " · " + profile.chests.length;
   extras.refresh();
   $("name").textContent = profile.name;
   $("avatar").style.background = colors[profile.look[0]];
   $("level").textContent = "Lvl. " + (1 + Math.floor(profile.xp / 100));
-  if (!room && !["wardrobe", "edit"].includes(screen))
-    preview(profile.look, profile.gear);
+  if (!room && screen !== "edit") preview(profile.look, profile.gear);
   if (screen === "friends") friends();
 }
 function connect() {
@@ -251,8 +247,7 @@ function exitRoom() {
   close();
 }
 function close() {
-  if (["edit", "wardrobe"].includes(screen))
-    preview(profile.look, profile.gear);
+  if (screen === "edit") preview(profile.look, profile.gear);
   $("panel").className = "";
   screen = "";
   $("overlay").hidden = true;
@@ -260,6 +255,7 @@ function close() {
   $("panel").replaceChildren();
 }
 function panel(title, content, kind = "") {
+  if (document.pointerLockElement) document.exitPointerLock();
   $("panel").className = "";
   screen = kind;
 
@@ -271,115 +267,8 @@ function panel(title, content, kind = "") {
     content +
     "</div>";
 }
-function suitButton() {
-  const on = draftGear[13] === tuxedo;
-  const label = [
-    "Schwarzer Dreiteiler",
-    "Black three-piece suit",
-    "Traje negro de tres piezas",
-  ][language];
-  return (
-    '<button type="button" class="noir" data-a="noir" aria-pressed="' +
-    on +
-    '"><svg viewBox="0 0 42 44" width="38" height="40" aria-hidden="true"><path fill="#eeeef8" d="M12 3h18L21 33Z"/><path fill="#10111e" d="M17 5h8l-2 5 2 12-4 9-4-9 2-12Z"/><path fill="#303345" stroke="#adaece" d="M2 41V10l10-6 9 25 9-25 10 6v31L21 38Z"/><path fill="#686c86" d="M12 3l9 26L8 14l4-2-5-2ZM30 3l-9 26 13-15-4-2 5-2Z"/><circle fill="#eec580" cx="21" cy="33" r="1.7"/></svg><span>Noir<small>' +
-    label +
-    "</small></span><b>" +
-    (on
-      ? "✓ " + ["Angelegt", "On", "Puesto"][language]
-      : ["Gratis", "Free", "Gratis"][language]) +
-    "</b></button>"
-  );
-}
-const layers = { 2: 3, 4: 5, 5: 6, 6: 9, 7: 0, 8: 1, 9: 2, 10: 12, 11: 13 };
-function syncClothes() {
-  const full = draftGear[13] === tuxedo;
-  for (const [k, slot] of Object.entries(layers)) {
-    const el = $("look" + k);
-    el.querySelector('[value="-1"]')?.remove();
-    const part = +k >= 7 && +k <= 9;
-    const item = items[draftGear[slot]];
-    if (full && part) el.value = k === "7" ? 7 : 5;
-    else if (item || (part && draftGear[13] != null)) {
-      const opt = new Option(
-        (item || items[draftGear[13]]).name,
-        "-1",
-        false,
-        true,
-      );
-      opt.disabled = true;
-      el.add(opt);
-      el.value = "-1";
-    } else el.value = draft[k];
-  }
-  document.querySelector('[data-a="noir"]').outerHTML = suitButton();
-}
-function chooseLayer(i, v) {
-  if (i >= 7 && i <= 9) {
-    if (draftGear[13] === tuxedo) {
-      draft.splice(7, 3, 7, 5, 5);
-      for (const slot of [0, 1, 2]) delete draftGear[slot];
-    }
-    delete draftGear[13];
-    draft[11] = 0;
-  }
-  if (i === 11 && v) {
-    for (const slot of [0, 1, 2, 5, 6, 12]) delete draftGear[slot];
-  }
-  if (i === 2) delete draftGear[4];
-  if (i in layers) delete draftGear[layers[i]];
-  draft[i] = v;
-  syncClothes();
-}
-function editor() {
-  panel(
-    "Umkleide",
-    suitButton() +
-      '<button data-v="catalog">✦ Inventar · ' +
-      profile.inventory.length +
-      " / " +
-      items.length +
-      '</button><input id="nick" aria-label="Spielername" maxlength="16" value="' +
-      esc(profile.name) +
-      '"><div class="wrap">' +
-      colors
-        .map(
-          (c, i) =>
-            '<button aria-label="Farbe ' +
-            i +
-            '" style="background:' +
-            c +
-            '" data-a="color" data-id="' +
-            i +
-            '" class="swatch ' +
-            (i === draft[0] ? "active" : "") +
-            '"></button>',
-        )
-        .join("") +
-      '</div><div class="grid">' +
-      [7, 8, 9, 4, 10, 5, 11, 6, 1, 2, 3, 12]
-        .map((k) => {
-          const [name, ...list] = cosmetics[k - 1],
-            i = k - 1;
-          return (
-            "<label>" +
-            name +
-            select("look" + (i + 1), list, draft[i + 1]) +
-            "</label>"
-          );
-        })
-        .join("") +
-      "</div><small>Zum Drehen die Figur ziehen · " +
-      profile.xp +
-      ' XP</small><div class="pair">' +
-      btn("dance", "Tanzen") +
-      btn("save", "Speichern", "primary") +
-      "</div>",
-    "edit",
-  );
-  syncClothes();
-  $("nick").disabled = !!profile.login;
-  for (const opt of $("look11").options)
-    opt.disabled = profile.xp < [0, 0, 100, 250][opt.value];
+function editor(id) {
+  openLocker({ profile, preview, panel, send, esc, close }, id);
 }
 function friends() {
   panel(
@@ -444,7 +333,7 @@ function stats() {
       row("Partien", stat.games || 0) +
       row("Siege", stat.wins || 0) +
       '<button data-v="titles">Titel auswählen</button>' +
-      btn("edit", "Umkleide"),
+      btn("edit", "Spind"),
   );
 }
 function play() {
@@ -503,8 +392,9 @@ function roster() {
       .join("") +
     "</div>" +
     '<div class="pair">' +
-    btn("edit", "Umkleide") +
-    '<button data-v="wheel">Emotes</button></div><div class="pair">' +
+    btn("edit", "Spind") +
+    btn("settings", "Kamera") +
+    '</div><div class="pair">' +
     btn("friends", "Freunde") +
     btn("manage", "Spieler") +
     '</div></aside><form class="glass" id="lobbyChat"><div>' +
@@ -560,6 +450,8 @@ const hints = () =>
     .join("") +
   "</aside>";
 function drawRoom() {
+  if (room?.phase !== "lobby" && document.pointerLockElement)
+    document.exitPointerLock();
   const r = room;
   if (!r) return;
   const key = r.code + "-" + r.seq,
@@ -723,8 +615,8 @@ function drawRoom() {
       " · " +
       r.round +
       " Rd." +
-      (p.reward != null ? " · +" + (p.reward ? 35 : 15) + " XP" : "") +
-      (p.reward != null ? "　·　" + boxes[p.reward] + "-Kiste" : "") +
+      (r.gained ? " · +" + r.gained + " XP" : "") +
+      (r.reward != null ? "　·　" + boxes[r.reward] + "-Kiste" : "") +
       "</span>" +
       (r.votes?.length ? btn("results", "Stimmen ansehen", "minor") : "") +
       (owns()
@@ -879,31 +771,7 @@ function doAction(a, id) {
       $("joinForm").firstChild.focus();
       return;
     case "edit":
-      draft = [...profile.look];
-      draftGear = { ...profile.gear };
-      preview(draft, draftGear);
       return editor();
-    case "noir":
-      if (draftGear[13] === tuxedo) {
-        if (profile.gear[13] != null && profile.gear[13] !== tuxedo)
-          draftGear[13] = profile.gear[13];
-        else delete draftGear[13];
-      } else draftGear[13] = tuxedo;
-      syncClothes();
-      preview(draft, draftGear);
-      return;
-    case "save":
-      send("edit", { look: draft, gear: draftGear, name: $("nick").value });
-      return close();
-    case "dance":
-      groove();
-      return send("dance");
-    case "color":
-      draft[0] = +id;
-      document
-        .querySelectorAll(".swatch")
-        .forEach((el, i) => el.classList.toggle("active", i === +id));
-      return preview(draft, draftGear);
     case "results":
       if (room?.phase === "end")
         panel(
@@ -970,7 +838,7 @@ function doAction(a, id) {
     case "settings":
       panel(
         "Einstellungen",
-        '<label>Kameraempfindlichkeit<input type="range" min=".25" max="2.5" step=".05" id="sensitivity" value="' +
+        '<label>Mausempfindlichkeit<input type="range" min=".25" max="2.5" step=".05" id="sensitivity" value="' +
           (storage.sensitivity || 1) +
           '"></label>' +
           "<label>Sprache" +
@@ -1036,11 +904,7 @@ document.addEventListener("change", (e) => {
     }
     quality(storage.graphics === "0");
   }
-  if (id.startsWith("look")) {
-    chooseLayer(+id.slice(4), +value);
-    preview(draft, draftGear);
-    if (id === "look12") groove();
-  }
+
   if (id === "volume") {
     sound = +value;
     storage.volume = sound;
