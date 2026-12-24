@@ -1,4 +1,10 @@
-const entries = `Spielen|Play|Jugar
+const entries = `WASD · Bewegen　 ⇧ · Rennen　 Leertaste · Sprung　 Klick · Kamera　 Esc · Maus frei|WASD · Move　 ⇧ · Run　 Space · Jump　 Click · Camera　 Esc · Cursor|WASD · Mover　 ⇧ · Correr　 Espacio · Saltar　 Clic · Cámara　 Esc · Cursor
+Ruhige Kamera|Steady camera|Cámara estable
+Sichtfeld · Lobby|Lobby field of view|Campo de visión · Sala
+Musiklautstärke|Music volume|Volumen de música
+Sprachchat|Voice chat|Chat de voz
+Effekte|Effects|Efectos
+Spielen|Play|Jugar
 Lobby erstellen|Create lobby|Crear sala
 Beitreten|Join|Entrar
 Lobby beitreten|Join lobby|Unirse a sala

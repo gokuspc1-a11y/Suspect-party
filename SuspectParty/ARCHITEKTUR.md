@@ -1,4 +1,4 @@
-# Suspect Party 4.0 – Aufbau und Datenfluss
+# Suspect Party 5.0 – Aufbau und Datenfluss
 
 ## Server
 
@@ -19,7 +19,9 @@
 
 ## Bewegung und Inszenierung
 
-**motion.js** liefert Spawnpunkte, Sitzplätze und Kollisionsrechtecke für Server und Browser. Die Eingabe besteht aus einem begrenzten Richtungsvektor und den Aktionen Rennen und Springen. Nach 350 ms ohne Eingabe stoppt der Server die horizontale Bewegung. Er sendet kompakte Positionslisten unabhängig von Profilen. Der Browser simuliert die lokale Bewegung voraus und glättet Abweichungen sowie fremde Bewegungen. Die Kameraposition bleibt lokal.
+**motion.js** liefert Spawnpunkte, Sitzplätze und Kollisionsrechtecke für Server und Browser. Die Eingabe besteht aus einem begrenzten Richtungsvektor und den Aktionen Rennen und Springen. Nach 350 ms ohne Eingabe stoppt der Server die horizontale Bewegung. Er sendet kompakte Positionslisten unabhängig von Profilen. Der Browser simuliert die lokale Bewegung voraus und glättet Abweichungen sowie fremde Bewegungen. Die Kameraposition bleibt lokal. Die Felder vx, vz und vy folgen dem Sitzindex im Bewegungspaket. Die Simulation unterteilt Zeitschritte auf höchstens 1/120 s und merkt sich Sprungeingaben für 135 ms. Eine neue Positionsmeldung ersetzt die vorherige Korrektur.
+
+**Mimik** in world.js nutzt öffentliche Hinweise, Diskussionsbeiträge, Reaktionen und aufgedeckte Stimmen. Ein lokaler AnalyserNode in voice.js misst bei aktiviertem Sprachchat den Audiopegel vorhandener Streams. Es gibt keine zusätzlichen Sprachpakete und keine Speicherung der Messwerte. Beim Abschalten werden die Messknoten getrennt.
 
 **mansion.js** baut den Raum einmal auf, fasst wiederholte Geometrien zusammen und steuert Eingaben, Kamerakollision, die Flügeltür und Stationen. Die Spielfiguren nutzen das bisherige Modell aus **world.js**. Die Wohnung ist eine eigene Szenengruppe und während der Partie ausgeblendet.
 

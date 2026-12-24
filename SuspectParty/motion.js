@@ -27,26 +27,61 @@ export function spawn(team) {
   }
   return { x: 0, z: 0, a: Math.PI, y: 0, vy: 0, seat: -1 };
 }
-export function step(p, x, z, fast, dt) {
+export function queueJump(p) {
+  if (p.seat < 0) p.buffer = 0.135;
+}
+export function free(x, z) {
+  return (
+    Math.abs(x) <= 12.4 &&
+    Math.abs(z) <= 12.4 &&
+    !furniture.some(
+      ([u, v, w, d]) =>
+        Math.abs(x - u) < w + 0.75 && Math.abs(z - v) < d + 0.75,
+    )
+  );
+}
+// Keep input, collision and takeoff identical on both sides of the socket.
+export function step(p, x, z, fast, dt, held = true) {
   if (p.seat >= 0) return;
-  const size = Math.hypot(x, z),
-    speed = (fast ? 7 : 4.25) / Math.max(1, size);
-  if (size > 0.01) p.a = Math.atan2(x, z);
-  for (const k of ["x", "z"]) {
-    const old = p[k];
-    p[k] = Math.max(
-      -12.4,
-      Math.min(12.4, p[k] + dt * speed * (k === "x" ? x : z)),
+  const speed = (fast ? 7 : 4.25) / Math.max(1, Math.hypot(x, z));
+  if (x || z) p.a = Math.atan2(x, z);
+  p.vx ??= 0;
+  p.vz ??= 0;
+  p.vy ??= 0;
+  const count = Math.ceil(dt * 120),
+    h = dt / count;
+  for (let i = 0; i < count; i++) {
+    if (p.buffer > 0 && !p.y) {
+      p.vy = 8;
+      p.buffer = 0;
+    }
+    p.buffer = Math.max(0, (p.buffer || 0) - h);
+    const dx = x * speed - p.vx,
+      dz = z * speed - p.vz;
+    const gain = Math.min(
+      1,
+      (h * (p.y ? 21 : x || z ? 52 : 66)) / (Math.hypot(dx, dz) || 1),
     );
-    for (const [u, v, w, d] of furniture)
-      if (Math.abs(p.x - u) < w + 0.75 && Math.abs(p.z - v) < d + 0.75) {
-        p[k] = old;
-        break;
+    p.vx += dx * gain;
+    p.vz += dz * gain;
+    if (p.vx || p.vz)
+      for (const k of ["x", "z"]) {
+        const v = k === "x" ? "vx" : "vz",
+          old = p[k],
+          next = old + h * p[v];
+        p[k] = Math.max(-12.4, Math.min(12.4, next));
+        for (const [u, w, a, b] of furniture) {
+          if (Math.abs(p.x - u) < a + 0.75 && Math.abs(p.z - w) < b + 0.75) {
+            p[k] = old;
+            break;
+          }
+        }
+        if (p[k] !== next) p[v] = 0;
       }
+    const g = p.vy <= 0 ? 28 : held ? 22 : 43;
+    p.y = Math.max(0, p.y + h * (p.vy - 0.5 * g * h));
+    p.vy = p.y ? p.vy - g * h : 0;
   }
-  p.vy -= 22 * dt;
-  p.y = Math.max(0, p.y + p.vy * dt);
-  if (!p.y) p.vy = 0;
 }
 export function editPlan(votes) {
   const n = votes.length,

@@ -993,6 +993,8 @@ function doAction(a, id) {
         '<label>Mausempfindlichkeit<input type="range" min=".25" max="2.5" step=".05" id="sensitivity" value="' +
           (storage.sensitivity || 1) +
           '"></label>' +
+          `<label>Sichtfeld · Lobby<input type="range" min="-6" max="10" id="viewAngle" value="${+storage.viewAngle || 0}"></label>
+          <label class="toggle"><span>Ruhige Kamera</span><input type="checkbox" id="comfort" ${storage.comfort === "on" ? "checked" : ""}></label>` +
           "<label>Sprache" +
           select("language", ["Deutsch", "English", "Español"], language) +
           "</label><label>Grafik" +
@@ -1005,9 +1007,9 @@ function doAction(a, id) {
           (storage.shadows !== "off" ? "checked" : "") +
           '></label><label>Renderauflösung<input type="range" min=".5" max="1.25" step=".05" id="scale" value="' +
           (storage.scale || 1) +
-          '"></label><label>Sound<input id="volume" type="range" min="0" max="1" step=".05" value="' +
+          '"></label><label>Effekte<input id="volume" type="range" min="0" max="1" step=".05" value="' +
           sound +
-          '"></label><label>Musik' +
+          `"></label><label>Musiklautstärke<input id="scoreVolume" type="range" min="0" max="1" step=".05" value="${Number(storage.scoreVolume ?? sound)}"></label><label>Sprachchat<input id="voiceVolume" type="range" min="0" max="1" step=".05" value="${Number(storage.voiceVolume ?? 1)}"></label><label>Musik` +
           select("tune", ["Aus", "An"], +tune) +
           "</label>",
       );
@@ -1042,6 +1044,14 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("change", (e) => {
   const { id, value } = e.target;
+  if (id === "comfort") storage.comfort = e.target.checked ? "on" : "off";
+  if (id === "scoreVolume" || id === "voiceVolume" || id === "viewAngle") {
+    storage[id] = value;
+    mix();
+    if (id === "voiceVolume")
+      for (const a of document.querySelectorAll("audio.voicePeer"))
+        a.volume = +value;
+  }
   if (id === "sensitivity") storage.sensitivity = value;
   if (id === "language") {
     storage.language = value;
@@ -1058,6 +1068,7 @@ document.addEventListener("change", (e) => {
   }
 
   if (id === "volume") {
+    storage.scoreVolume ??= String(sound);
     sound = +value;
     storage.volume = sound;
     mix();

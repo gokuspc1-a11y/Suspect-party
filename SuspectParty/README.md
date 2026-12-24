@@ -1,4 +1,4 @@
-# Suspect Party 4.0 – The Wild Party Update
+# Suspect Party 5.0 – Game Feel Update
 
 Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
 
@@ -14,7 +14,7 @@ Für Sprachchat Mikrofon nur bei Bedarf freigeben. Direkte WebRTC-Verbindungen e
 
 ## In der Mansion
 
-Mit WASD oder den Pfeiltasten relativ zur Kamera laufen. Shift beschleunigt, die Leertaste springt. Ein Klick in die freie Spielfläche aktiviert die Maussteuerung. Mit der Maus horizontal und vertikal umsehen, mit dem Mausrad zoomen. Esc gibt den Mauszeiger frei. Bei fehlender Browserunterstützung die Kamera durch Ziehen drehen. Die Empfindlichkeit lässt sich unter Kamera ändern. Auf großen Desktop-Fenstern öffnet Enter den Lobbychat. Escape beendet die Texteingabe oder schließt einen Dialog.
+Mit WASD oder den Pfeiltasten relativ zur Kamera laufen. Shift beschleunigt, kurzes Antippen der Leertaste ergibt einen kleinen Sprung, Gedrückthalten einen hohen. Wer kurz vor dem Aufsetzen erneut drückt, springt direkt weiter. Ein Klick in die freie Spielfläche aktiviert die Maussteuerung. Mit der Maus horizontal und vertikal umsehen, mit dem Mausrad zoomen. Esc gibt den Mauszeiger frei. Bei fehlender Browserunterstützung die Kamera durch Ziehen drehen. Unter Kamera lassen sich Empfindlichkeit, Sichtfeld und die Lautstärken für Musik, Effekte und Sprachchat einstellen. „Ruhige Kamera“ schaltet die Sichtfelderweiterung beim Rennen aus und vermeidet Kameraschwenks zwischen Hinweisgebern. Auf großen Desktop-Fenstern öffnet Enter den Lobbychat. Escape beendet die Texteingabe oder schließt einen Dialog.
 
 In der Nähe von Sofa, Atelier, Grammophon, Schatztruhe oder Pokalen **E** drücken oder den eingeblendeten Knopf antippen. Auf dem Sofa erneut E zum Aufstehen drücken. Auf kleinen Bildschirmen das Menü einklappen, damit der Joystick und die Aktionstasten sichtbar sind. Zum Rennen den Stick weit auslenken. Die Kamera lässt sich mit einer Wischbewegung drehen und mit zwei Fingern zoomen.
 
@@ -74,3 +74,7 @@ docker run -d --name suspect-party --restart unless-stopped -p 127.0.0.1:3210:32
 ## Daten und Lizenzen
 
 Die deutschen Begriffe liegen in words.json. Der Spielserver liefert diese Datei nicht als Webressource aus. Die Schriften Lilita One und Nunito sowie die Bibliotheken Three.js und ws enthalten ihre jeweiligen Lizenzen. Raum, Figuren und Kleidung werden im Code modelliert. Musik und Effekte entstehen mit Web Audio.
+
+## Wechsel von 4.0
+
+Alle Programmdateien einschließlich paw.wav gemeinsam aktualisieren. Den bisherigen Datenordner und die Umgebungsvariablen behalten. Vor dem Neustart laufende Partien beenden, da Räume im Arbeitsspeicher liegen. Anschließend die Seite in allen Browsern neu laden. Keine SQL-Migration erforderlich.

@@ -1,10 +1,35 @@
+// Read only opted-in streams, never transmit or retain sample history.
+const meters = new Map();
+export function voiceLevel(id) {
+  const m = meters.get(id);
+  if (!m || m.audio?.muted) return 0;
+  m.node.getByteTimeDomainData(m.data);
+  let sum = 0;
+  for (const x of m.data) sum += (x - 128) ** 2;
+  return Math.min(1, Math.max(0, (Math.sqrt(sum / m.data.length) - 1) / 8));
+}
 // Direct audio peers only. No external signalling service or microphone on page load.
 export function voiceChat(send, notice, muted) {
   const peers = new Map();
-  let stream, room, self;
+  let stream, room, self, context;
+  function meter(id, media, audio) {
+    try {
+      context ??= new AudioContext();
+      const source = context.createMediaStreamSource(media),
+        node = context.createAnalyser();
+      node.fftSize = 512;
+      source.connect(node);
+      meters.get(id)?.source.disconnect();
+      meters.set(id, { node, source, audio, data: new Uint8Array(512) });
+    } catch {
+      /* Voice remains available without the optional meter. */
+    }
+  }
   const stopPeer = (id) => {
     const peer = peers.get(id);
     if (!peer) return;
+    meters.get(id)?.source.disconnect();
+    meters.delete(id);
     peer.pc.close();
     peer.audio.srcObject = null;
     peer.audio.remove();
@@ -14,12 +39,17 @@ export function voiceChat(send, notice, muted) {
     stream?.getTracks().forEach((track) => track.stop());
     stream = null;
     for (const id of peers.keys()) stopPeer(id);
+    meters.clear();
+    context?.close();
+    context = null;
   }
   function connect(id) {
     if (peers.has(id)) return peers.get(id);
     const pc = new RTCPeerConnection({ iceServers: [] });
     const audio = document.createElement("audio");
     audio.autoplay = true;
+    audio.volume = Number(localStorage.voiceVolume ?? 1);
+    audio.className = "voicePeer";
     audio.muted =
       muted.has(id) || !room.players.find((q) => q.id === id)?.speaking;
     document.body.append(audio);
@@ -28,6 +58,7 @@ export function voiceChat(send, notice, muted) {
     for (const track of stream.getAudioTracks()) pc.addTrack(track, stream);
     pc.ontrack = (event) => {
       audio.srcObject = event.streams[0];
+      meter(id, audio.srcObject, audio);
       audio.play().catch(() => notice("Audio per Klick aktivieren"));
     };
     pc.onicecandidate = (event) => {
@@ -108,6 +139,7 @@ export function voiceChat(send, notice, muted) {
         video: false,
       });
       if (room?.code !== code) return stop();
+      meter(self, stream);
       stream.getAudioTracks()[0].onended = () => {
         stop();
         send("voice", { on: false });

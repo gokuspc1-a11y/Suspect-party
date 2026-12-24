@@ -1,4 +1,19 @@
-# Suspect Party 4.0 – The Wild Party Update
+# Suspect Party 5.0 – Testbericht
+
+- npm test erfolgreich. Neu in mansion-tests.js sind Beschleunigung, Bremsweg, diagonale Höchstgeschwindigkeit, beide Sprunghöhen und ein gepufferter Folgesprung bei 30, 60 und 144 simulierten Bildern pro Sekunde.
+- Chrome mit lokalem Server und Playwright prüfte Pointer Lock, Sprint, Sprung, Stopp, Kameraeinstellungen, Inventar, Kiste und eine mobile Runde mit zwei WebSocket-Mitspielern bis zur Auszahlung einschließlich Neuladen bei der Abstimmung.
+- Zwei Chrome-Kontexte mit simulierten Mikrofonen prüften die WebRTC-Verbindung, einen messbaren Pegel beim Gegenüber und das Entfernen des Audioempfängers nach Abschalten.
+- Simulierte Szenen mit fünf Plätzen prüften die Augen- und Kopfbewegung bei fünf Reaktionen und drei Hinweisgebern. Im mobilen Layout wurden der Totbereich des Joysticks, der Stopp an der Wand und ein kurzer Sprung geprüft.
+- Firefox mit zwölf simulierten Plätzen erreichte alle elf Abstimmungsziele in sechs Größen von 320 × 568 bis 1366 × 768.
+- Kurzmessung während der Entwicklung in Chrome auf AMD Radeon RX 550 bei 1366 × 768, niedrige Grafik, acht simulierte Plätze in der Abstimmung. Nach zwei Sekunden Aufwärmzeit ergaben 45 Bildintervalle für 4.0 rund 60,3 FPS und für 5.0 rund 60,7 FPS. Das 95. Perzentil der Bildintervalle lag bei 18,6 bzw. 17,4 ms. Dieser kurze Vergleich belegt keinen Geschwindigkeitsgewinn.
+- Supabase-Lesen und Schreiben wurden lokal simuliert. Kein Produktivzugriff, kein Test über reale Fernverbindungen oder auf physischen Mobilgeräten.
+
+## Geänderte Dateien
+
+motion.js, mansion.js, world.js, server.js, voice.js, audio.js, ui.js, index.html, wild.css, locale.js, Dockerfile, package.json, mansion-tests.js, README.md, ARCHITEKTUR.md und TESTS.md. Neu ist paw.wav für Absprung und Landung.
+
+## Bisheriger Bericht zu 4.0
+
 
 **Automatisierte Abnahme** über `npm test` mit isolierten Datenbanken. Zusätzlich zu den bisherigen Tests prüft wild-tests.js unter anderem sichtbare Inventardaten, Modellbilder, Set-Limit, Änderung und Löschen, Emote-Berechtigung, Reaktionssperre, Anime, Rückkehr mit Profil ohne Raumcode, zweite Stimme und erneute Anmeldung nach der Auszahlung. party-tests.js prüft auch Kistenpools, Gold, Sequenznummern und Erfolge.
 

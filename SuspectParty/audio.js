@@ -1,6 +1,7 @@
 // Original chamber score. A muted piano ostinato and bowed fifths share a
 // filtered delay. The score ducks under speech and never records microphone input.
-let ctx,
+let paw,
+  ctx,
   music,
   fx,
   echo,
@@ -13,7 +14,8 @@ export function mix(next = phase) {
   music.gain.setTargetAtTime(
     localStorage.tune === "no" || ["home", "reveal"].includes(phase)
       ? 0
-      : volume() * (["hint", "discuss"].includes(phase) ? 0.22 : 0.66),
+      : Number(localStorage.scoreVolume ?? localStorage.volume ?? 0.46) ** 2 *
+          (["hint", "discuss"].includes(phase) ? 0.22 : 0.66),
     ctx.currentTime,
     0.25,
   );
@@ -63,6 +65,11 @@ export function unlock() {
   if (!window.AudioContext) return;
   if (!ctx) {
     ctx = new AudioContext();
+    fetch("/paw.wav")
+      .then((r) => r.arrayBuffer())
+      .then((buf) => ctx.decodeAudioData(buf))
+      .then((clip) => (paw = clip))
+      .catch(() => {});
     const main = ctx.createDynamicsCompressor();
     main.connect(ctx.destination);
     music = ctx.createGain();
@@ -86,6 +93,18 @@ export function unlock() {
 }
 export function cue(event) {
   if (!ctx) return;
+  if (event === "landing" || event === "takeoff") {
+    if (!paw) return;
+    const sample = ctx.createBufferSource(),
+      gain = ctx.createGain();
+    sample.buffer = paw;
+    sample.playbackRate.value = event === "landing" ? 0.94 : 1.52;
+    gain.gain.value = event === "landing" ? 1.5 : 0.64;
+    sample.connect(gain);
+    gain.connect(fx);
+    sample.start();
+    return;
+  }
   if (event === "heart") {
     note(fx, 34, 0, 0.24, 0.67);
     note(fx, 31, 0.18, 0.21, 0.42);

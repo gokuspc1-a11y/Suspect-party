@@ -321,11 +321,18 @@ body:has(.ballot) .seat {
   padding: 0.35rem;
   font-size: 1.17rem;
 }
+.seat.listeningFocus {
+  border-color: #ffcf78;
+  box-shadow: 0 0 12px #fbc56065;
+  color: #ffe4ab;
+}
 .seat.reacting {
   background: #ffdf91;
   color: #361344;
-  max-width: 11rem;
-  animation: open 0.24s both;
+  max-width: min(11rem, 32vw);
+  font-size: clamp(0.85rem, 1.3vw, 1.05rem);
+  z-index: 3;
+  animation: reactionPop 0.26s ease-out both;
 }
 #room .xpLine {
   width: 100%;
@@ -424,5 +431,21 @@ body:has(.ballot) .seat {
   #room .gestureBtn {
     top: 12%;
     bottom: auto;
+  }
+}
+@keyframes reactionPop {
+  0% {
+    scale: 0.88;
+  }
+  65% {
+    scale: 1.08;
+  }
+  100% {
+    scale: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat.reacting {
+    animation: none;
   }
 }

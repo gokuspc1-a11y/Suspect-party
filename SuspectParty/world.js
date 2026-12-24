@@ -1,3 +1,4 @@
+import { voiceLevel } from "./voice.js";
 import { build, walk, reset } from "./mansion.js";
 import { editPlan } from "./motion.js";
 import {
@@ -201,7 +202,9 @@ function cat(parent, look, gear = {}) {
     arms = [];
   const shade = shadow(root, 0.87),
     ears = [],
-    eyes = [];
+    eyes = [],
+    brows = [],
+    cheeks = [];
   const dark = new T.Color(fur).multiplyScalar(0.47).getHex();
   const phase = parent === stage ? 0 : parent.children.length * 1.73;
   if (formal) dressBody(body);
@@ -347,7 +350,9 @@ function cat(parent, look, gear = {}) {
         0.119,
       ).rotation.z = s * 0.25;
       if (!glasses && breed !== 3)
-        oval(head, white, s * 0.361, 0.386, 0.664, 0.111, 0.065, 0.044);
+        brows.push(
+          oval(head, white, s * 0.361, 0.386, 0.664, 0.111, 0.065, 0.044),
+        );
     }
     oval(
       head,
@@ -359,7 +364,9 @@ function cat(parent, look, gear = {}) {
       0.214,
       dog ? 0.168 : 0.093,
     );
-    oval(head, 0xff7566, s * 0.58, -0.135, 0.605, 0.137, 0.067, 0.048);
+    cheeks.push(
+      oval(head, 0xff7566, s * 0.58, -0.135, 0.605, 0.137, 0.067, 0.048),
+    );
 
     const eye = group(
       head,
@@ -375,16 +382,9 @@ function cat(parent, look, gear = {}) {
       oval(eye, white, 0.038, -0.049, 0.057, 0.015);
     }
     if (!glasses && !dog)
-      oval(
-        head,
-        dark,
-        s * 0.365,
-        0.399,
-        0.657,
-        0.098,
-        0.032,
-        0.029,
-      ).rotation.z = s * -0.22;
+      brows.push(
+        oval(head, dark, s * 0.365, 0.399, 0.657, 0.098, 0.032, 0.029),
+      );
     if (!dog && !rabbit)
       for (let j = 0; j < 2; j++)
         stroke(
@@ -425,7 +425,8 @@ function cat(parent, look, gear = {}) {
     dog ? 0.085 : 0.057,
     dog ? 0.081 : 0.042,
   );
-  if (dog) oval(snout, 0xff6680, 0, -0.349, 0.768, 0.082, 0.113, 0.053);
+  const tongue =
+    dog && oval(snout, 0xff6680, 0, -0.349, 0.768, 0.082, 0.113, 0.053);
   oval(
     snout,
     0xffabb8,
@@ -436,9 +437,9 @@ function cat(parent, look, gear = {}) {
     0.015,
     0.011,
   );
+  const mouth = oval(snout, ink, 0, -0.271, 0.751, 0.12, 0.099, 0.034);
+  const lip = oval(snout, pink, 0, -0.313, 0.777, 0.076, 0.044, 0.014);
   {
-    oval(snout, ink, 0, -0.271, 0.751, 0.12, 0.099, 0.034);
-    oval(snout, pink, 0, -0.313, 0.777, 0.076, 0.044, 0.014);
     for (const s of [-1, 1])
       stroke(
         snout,
@@ -452,6 +453,17 @@ function cat(parent, look, gear = {}) {
       );
   }
 
+  let gaze = 0,
+    lookAt = 0,
+    joy = 0,
+    doubt = 0,
+    alarm = 0,
+    thinking = 0,
+    scanning = 0,
+    speech = 0,
+    emphasis = 0,
+    bank = 0,
+    seat = 0;
   let stride = 0,
     motion = 0,
     airborne = 0,
@@ -479,21 +491,72 @@ function cat(parent, look, gear = {}) {
       sitting = false,
       speed = 0,
       clock = t,
+      act = {},
     ) {
       const action = activeEmote ?? 0;
 
       const ease = 1 - Math.exp(-14 * dt);
-      motion += (Number(run) - motion) * ease;
+      const pace = run ? Math.min(1, 0.2 + speed * 0.14) : 0;
+      motion += (pace - motion) * ease;
+      seat += (Number(sitting) - seat) * ease;
+      bank += ((act.turn || 0) * motion - bank) * ease;
+      thinking += (Number(act.icon === "🤔") - thinking) * ease;
+      scanning += (Number(act.icon === "👀") - scanning) * ease;
+      const glance =
+        (act.look ?? 0.14 * sin(1.37 * t + phase)) * (1 - scanning) +
+        scanning * 0.54 * Math.tanh(3 * sin(5 * t + phase));
+      gaze += (glance - gaze) * (1 - Math.exp(-25 * dt));
+      lookAt += (glance - lookAt) * (1 - Math.exp(-7 * dt));
+      const cue = act.icon;
+      joy +=
+        (Number(
+          act.win ||
+            cue === "😂" ||
+            (dance && [1, 2, 3, 16, 18].includes(action)),
+        ) -
+          joy) *
+        ease;
+      doubt +=
+        (Number(
+          act.question ||
+            cue === "🤨" ||
+            cue === "🤔" ||
+            (dance && action === 15),
+        ) -
+          doubt) *
+        ease;
+      alarm += (Number(act.shock || cue === "😱") - alarm) * ease;
+      speech += ((act.talk || 0) - speech) * (1 - Math.exp(-23 * dt));
+      emphasis +=
+        (Math.max(act.floor ? 0.48 : 0, speech) - emphasis) *
+        (1 - Math.exp(-8 * dt));
+      const nod = sin(6 * t + phase) * emphasis,
+        fidget =
+          seat *
+          Math.pow(Math.max(0, cos(0.73 * t + phase)), 9) *
+          (1 - emphasis);
+      const open = Math.min(
+        1.42,
+        0.64 + speech * 0.92 + alarm * 0.61 + joy * 0.32 - doubt * 0.48,
+      );
+      mouth.scale.y = 0.099 * open;
+      mouth.scale.x = 0.12 + 0.025 * joy - 0.043 * alarm;
+      mouth.position.y = -0.21 - 0.061 * open;
+      lip.position.y = -0.21 - 0.103 * open;
+      lip.scale.y = 0.044 * open;
+      lip.scale.x = 0.076 - 0.025 * alarm;
+      if (tongue) {
+        tongue.position.y = -0.25 - 0.099 * open;
+        tongue.scale.y = 0.113 * open;
+      }
+
       danceMix += (Number(dance) - danceMix) * ease;
       tumble += (Number(fall) - tumble) * ease;
       if (previousY > 0.06 && y <= 0.06) impact = 1;
       previousY = y;
       impact *= Math.exp(-9 * dt);
       airborne += (Number(y > 0.06) - airborne) * ease;
-      stride +=
-        dt *
-        (speed ? Math.min(1.43, 0.48 + speed * 0.13) : 1) *
-        (8 + motion * 6);
+      stride += dt * Math.min(17, 2.38 * speed + 1.6) * (1 - airborne * 0.8);
       const walk = Math.sin(stride) * motion * (1 - airborne);
       const breathe = Math.sin(t * 3.4 + phase);
       const beat = Math.sin(clock * (8 + (action % 4) * 1.3)),
@@ -505,15 +568,34 @@ function cat(parent, look, gear = {}) {
       body.rotation.x =
         0.175 * motion - 0.23 * airborne - 0.42 * hit + 0.245 * push;
       body.rotation.z = 1.53 * tumble + 0.065 * walk + beat * danceMix * 0.135;
-      if (sitting) body.position.y += 0.31;
+      body.position.y += 0.31 * seat + 0.035 * nod;
+      body.rotation.x +=
+        0.103 * emphasis -
+        0.105 * alarm +
+        0.064 * fidget -
+        0.035 * airborne * (act.vertical || 0);
+      body.rotation.z += 0.14 * bank + 0.055 * fidget;
 
       if (dance && action === 2) spin = clock * pi * 2;
       else spin += Math.atan2(-Math.sin(spin), Math.cos(spin)) * ease;
-      body.rotation.y = spin + 0.126 * walk;
+      body.rotation.y = spin + 0.126 * walk + 0.2 * lookAt * seat;
       head.rotation.z = 0.041 * breathe - 0.08 * walk + beat * danceMix * 0.137;
       head.rotation.x =
         -0.096 * motion + 0.069 * danceMix * beat + 0.073 * impact;
-      head.rotation.y = 0.095 * Math.sin(t * 1.72 + phase);
+      head.rotation.y = lookAt + 0.09 * bank;
+      head.rotation.z +=
+        0.155 * doubt - 0.28 * thinking - 0.09 * fidget + 0.107 * bank;
+      head.rotation.x +=
+        0.14 * thinking +
+        0.08 * nod +
+        seat *
+          0.065 *
+          sin(6 * t + phase) *
+          Math.pow(Math.max(0, cos(0.94 * t + phase)), 8) *
+          (1 - emphasis) -
+        0.085 * alarm +
+        0.11 * fidget -
+        0.043 * joy * sin(t * 12);
 
       if (action === 15) {
         head.rotation.y += danceMix * 0.55 * sin(clock * 9);
@@ -526,20 +608,53 @@ function cat(parent, look, gear = {}) {
         body.position.x = 0.31 * sin(clock * 3) * danceMix;
       } else body.position.x = 0;
       tail.rotation.z = 0.155 * Math.sin(t * 4 + phase) - 0.057;
-      tail.rotation.y = 0.142 * Math.sin(t * 3 + phase);
+      tail.rotation.y =
+        (0.142 + 0.25 * joy + 0.105 * motion) *
+        sin(t * 3 + phase + stride * 0.33);
 
       shade.position.y = (0.08 - y) / root.scale.y;
       shade.scale.x = 1.77 - 0.54 * airborne + 0.17 * impact;
       shade.visible = !fall;
       const blink =
-        1 - 0.92 * Math.pow(Math.max(0, Math.cos((t + phase) * 1.62)), 185);
+        1 -
+        0.92 *
+          Math.pow(
+            Math.max(0, Math.cos(t * (1.46 + 0.2 * sin(phase)) + phase)),
+            185,
+          );
       for (let i = 0; i < 2; i++) {
         const s = i === 0 ? -1 : 1,
           arm = arms[i],
           leg = legs[i];
         ears[i].rotation.z =
           -s * (0.32 + 0.045 * breathe + 0.257 * impact + 0.09 * walk);
-        eyes[i].scale.y = blink;
+        ears[i].rotation.z +=
+          s * (0.19 * alarm - 0.09 * joy - 0.11 * motion) +
+          0.095 * nod +
+          0.12 * bank +
+          0.21 * fidget * sin(t * 14 + s);
+        const eye = eyes[i];
+        eye.position.x = 0.36 * s + 0.046 * gaze;
+        eye.position.y = 0.127 + 0.025 * thinking + 0.019 * alarm + 0.012 * joy;
+        eye.rotation.z = s * (0.17 * joy - 0.21 * doubt);
+        eye.scale.y =
+          blink *
+          (1 +
+            0.12 * scanning +
+            0.18 * alarm -
+            0.44 * joy -
+            (i ? 0.07 : 0.36) * doubt);
+        cheeks[i].scale.y = 0.067 + 0.035 * joy;
+        if (brows[i]) {
+          brows[i].position.y =
+            (dog ? 0.386 : 0.399) +
+            0.064 * alarm +
+            0.06 * s * doubt +
+            0.019 * nod +
+            0.022 * joy;
+          brows[i].rotation.z =
+            s * (-0.17 - 0.22 * alarm + 0.31 * doubt) + 0.24 * doubt;
+        }
         leg.rotation.x = s * (walk * 0.94 + airborne * 0.67) - 0.19 * airborne;
         leg.position.y = 0.48 + 0.126 * Math.max(0, s * walk);
         leg.rotation.z =
@@ -548,7 +663,20 @@ function cat(parent, look, gear = {}) {
         let pose = 1.72 + beat * s * 0.87;
         if (action === 3) pose = i ? 2.54 + 0.33 * beat : 0.67;
         if (action === 4) pose = i ? 0.34 : 2.33 + 0.47 * Math.sin(16 * t);
-        if (sitting) leg.rotation.x = -1.42;
+        leg.rotation.x +=
+          (-1.42 - leg.rotation.x + 0.105 * sin(4 * t + phase + s) * fidget) *
+          seat;
+        arm.rotation.x -=
+          seat *
+          (1 - danceMix) *
+          (0.69 +
+            (i ? 0.63 : 0.28) * emphasis +
+            0.18 * s * nod +
+            (i ? 0.19 : 0.54) * fidget +
+            0.31 * alarm +
+            (i ? 0.34 : 0) * doubt +
+            (!i ? 0.67 : 0) * thinking);
+
         if (action >= 5) {
           const style = action - 5;
           pose =
@@ -576,7 +704,13 @@ function cat(parent, look, gear = {}) {
         }
         arm.rotation.z =
           s *
-          ((0.312 + 0.084 * breathe) * (1 - danceMix) +
+          ((0.312 +
+            0.084 * breathe +
+            0.21 * seat +
+            0.29 * fidget * (i ? 1 : 0) +
+            0.28 * emphasis * (1 + s * nod) +
+            0.22 * alarm) *
+            (1 - danceMix) +
             pose * danceMix +
             1.44 * airborne +
             hit * 0.92);
@@ -1181,6 +1315,11 @@ for (const s of [-1, 1]) {
   ).rotation.z = s * 0.33;
   glow(revealEyes, s * 0.36, 0.116, 0.87, 0xff1212, 0.61, 1);
 }
+// Shared attention is derived only from audible speech and public events.
+let lastLine = "",
+  lineUntil = 0,
+  speaker = null,
+  speakerUntil = 0;
 function frame(ms) {
   const dt = Math.min(0.09, (ms - last) / 1000);
   last = ms;
@@ -1326,6 +1465,8 @@ function frame(ms) {
     if (
       focus &&
       (room.phase === "intro" ||
+        (room.phase === "hint" &&
+          (localStorage.comfort === "on" || cos(focus.angle - yaw) < 0.35)) ||
         (info.plan && previousSuspect && previousSuspect !== info.focus))
     )
       yaw = focus.angle;
@@ -1428,6 +1569,33 @@ function frame(ms) {
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
   fill.position.copy(camera.position);
+  const line = room?.chat?.at(-1),
+    lineKey = line && room.chat.length + "|" + line.join("|");
+  if (lineKey !== lastLine) {
+    lastLine = lineKey;
+    lineUntil = t + 1.6;
+  }
+  let loudest = 0.12;
+  for (const p of room?.players || []) {
+    const c = cast.get(p.id);
+    c.level = p.voice && p.speaking ? voiceLevel(p.id) : 0;
+    if (c.level > loudest) {
+      loudest = c.level;
+      speaker = p.id;
+      speakerUntil = t + 0.48;
+    }
+  }
+  const chatting =
+    room?.phase === "discuss" && t < lineUntil ? line?.[2] : null;
+  const lead =
+    room?.phase === "hint"
+      ? room.turn
+      : room?.phase === "discuss"
+        ? t < speakerUntil
+          ? speaker
+          : chatting
+        : draw?.to || info.focus;
+  const partner = cast.get(lead);
   for (const p of room?.players || []) {
     const c = cast.get(p.id),
       tag = c.tag;
@@ -1436,23 +1604,37 @@ function frame(ms) {
       removed = room.removed === p.id && room.phase === "verdict";
     const spy = (final && room.impostor === p.id) || (removed && room.caught);
     const win = final && (room.winner === "Impostor") === spy;
-    const gesture = win || removed || spy || draw?.to === p.id;
-    const em = win
-      ? (byId[p.gear[8]]?.v ?? 1)
-      : spy
-        ? 11
-        : removed
-          ? 4
-          : draw?.to === p.id
-            ? 3
-            : 0;
+    const gesture = win || removed || spy;
+    const em = win ? (byId[p.gear[8]]?.v ?? 1) : spy ? 11 : removed ? 4 : 0;
     c.root.visible = !menu && (!p.out || removed || win || spy);
     if (!c.root.visible) {
       tag.hidden = true;
       continue;
     }
     c.root.position.copy(eyeAt(c.angle, radius, 0.49));
-    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, !(spy && bad), 0, t0);
+    const delta =
+      partner && partner !== c
+        ? Math.atan2(
+            sin(c.angle) - sin(partner.angle),
+            cos(c.angle) - cos(partner.angle),
+          ) - c.angle
+        : 0;
+    const floor = p.id === lead && ["discuss", "hint"].includes(room.phase);
+    c.animate(t, false, gesture, false, dt, 0, 0, 0, em, !(spy && bad), 0, t0, {
+      look: partner
+        ? T.MathUtils.clamp(Math.atan2(sin(delta), cos(delta)), -0.62, 0.62)
+        : undefined,
+      talk: Math.max(
+        c.level,
+        chatting === p.id ? 0.38 + 0.31 * sin(t * 23) : 0,
+      ),
+      floor,
+      win,
+      icon:
+        room.since + elapsed() - p.reaction?.at < 2150 ? p.reaction.icon : null,
+      question: (voting && !p.voted) || (!win && final),
+      shock: removed || draw?.to === p.id || (room.phase === "reveal" && high),
+    });
     c.root.scale.setScalar(p.out && !spy && !removed && !win ? 0.74 : 1);
     c.root.position.y =
       (win && !spy && em === 1
@@ -1472,7 +1654,8 @@ function frame(ms) {
     c.root.rotation.y = c.angle + 0.056 * Math.sin(t * 0.77 + c.angle);
     if (room.phase === "reveal" && high) {
       c.head.rotation.y += 0.21 * sin(t0 * 4);
-      c.body.rotation.z += 0.028 * sin(35 * t0);
+      if (localStorage.comfort !== "on")
+        c.body.rotation.z += 0.028 * sin(35 * t0);
       c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.19));
     }
     if (removed && t0 < 0.45)
@@ -1556,6 +1739,10 @@ function frame(ms) {
               ? "✓ "
               : "") +
       p.name;
+    tag.classList.toggle(
+      "listeningFocus",
+      room.phase === "discuss" && lead === p.id,
+    );
     tag.classList.toggle(
       "reacting",
       room.phase === "discuss" &&

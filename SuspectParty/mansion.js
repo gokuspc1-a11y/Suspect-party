@@ -1,6 +1,7 @@
+import { voiceLevel } from "./voice.js";
 import { byId } from "./party.js";
 import * as T from "three";
-import { furniture, step } from "./motion.js";
+import { furniture, free, queueJump, step } from "./motion.js";
 import { cue } from "./audio.js";
 const { sin, cos, PI } = Math,
   clamp = T.MathUtils.clamp;
@@ -204,7 +205,8 @@ export function build({
     }
     oval(shelf, dark, 0, 6.756, 0.84, 0.092, 0.058, 0.044);
   }
-  const pendulums = [];
+  const pendulums = [],
+    hands = [];
   // The gilded portal and the two clock towers.
   const passage = surface(
     512,
@@ -281,8 +283,12 @@ export function build({
         -11.9,
         0.038,
       );
-    box(base, dark, x, 5.37, -11.858, 0.06, 0.53, 0.04);
-    box(base, dark, x + 0.128, 5.16, -11.85, 0.29, 0.06, 0.05);
+    const hour = group(root, x, 5.13, -11.86),
+      minute = group(root, x, 5.13, -11.81);
+    box(hour, dark, 0, 0.146, 0, 0.073, 0.34, 0.04);
+    box(minute, dark, 0, 0.231, 0, 0.048, 0.52, 0.035);
+    oval(minute, g, 0, 0, 0.045, 0.066);
+    hands.push([hour, minute]);
     oval(base, g, x, 6, -12.84, 0.95, 0.56, 0.74);
   }
   framed(base, 0, 7.94, -13.24, 6.6, 1.18, dark);
@@ -520,6 +526,11 @@ export function build({
     root,
     animate(t, open) {
       for (const [p, s] of doors) p.rotation.y = s * open * 1.45;
+      const minutes = Date.now() / 60000 - new Date().getTimezoneOffset();
+      for (const [hour, minute] of hands) {
+        hour.rotation.z = (-PI * (minutes % 720)) / 360;
+        minute.rotation.z = (-PI * (minutes % 60)) / 30;
+      }
       for (const clock of pendulums) clock.rotation.z = 0.105 * sin(t * PI);
       wash.intensity = open * 116;
       rays.visible = open > 0.29;
@@ -557,7 +568,15 @@ const keys = new Set(),
 const blocked = () =>
   !$("overlay").hidden ||
   document.activeElement?.matches("input,textarea,select");
+let held = false,
+  padId = null,
+  sprint = 0,
+  snapshot = null,
+  errorX = 0,
+  errorZ = 0;
 function clear() {
+  held = false;
+  padId = null;
   keys.clear();
   joy = [0, 0];
   fingers.clear();
@@ -621,7 +640,8 @@ export function controls(canvas, net, doAction) {
 
   // Consume jump on the next frame, even when keyup arrives before rendering.
   window.addEventListener("keyup", (e) => {
-    if (e.code !== "Space") keys.delete(e.code);
+    if (e.code === "Space") held = false;
+    else keys.delete(e.code);
   });
   window.addEventListener("keydown", (e) => {
     if (!active) return;
@@ -634,6 +654,7 @@ export function controls(canvas, net, doAction) {
     if (e.code === "Space") e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
+    if (e.code === "Space") held = true;
     if (e.code === "KeyE") interact();
     if (e.code === "Enter") {
       e.preventDefault();
@@ -674,31 +695,42 @@ export function controls(canvas, net, doAction) {
   );
   const pad = $("pad");
   pad.onpointerdown = (e) => {
+    if (padId !== null) return;
+    padId = e.pointerId;
     pad.setPointerCapture(e.pointerId);
     pad.onpointermove(e);
   };
   pad.onpointermove = (e) => {
-    if (!pad.hasPointerCapture(e.pointerId)) return;
+    if (padId !== e.pointerId || !pad.hasPointerCapture(e.pointerId)) return;
     const b = pad.getBoundingClientRect(),
       x = e.clientX - b.x - b.width / 2,
       z = e.clientY - b.y - b.height / 2,
-      d = Math.max(36, Math.hypot(x, z));
-    joy = [x / d, z / d];
+      d = Math.hypot(x, z),
+      g = clamp((d - 5) / 31, 0, 1) / (d || 1);
+    joy = [x * g, z * g];
     $("stick").style.transform =
       "translate(" + joy[0] * 32 + "px," + joy[1] * 32 + "px)";
   };
-  pad.onlostpointercapture = () => {
+  pad.onlostpointercapture = (e) => {
+    if (e.pointerId !== padId) return;
+    padId = null;
     joy = [0, 0];
     $("stick").style.transform = "none";
   };
-  $("hop").onpointerdown = () => keys.add("Space");
+  $("hop").onpointerdown = (e) => {
+    e.currentTarget.setPointerCapture(e.pointerId);
+    held = true;
+    keys.add("Space");
+  };
+  $("hop").onlostpointercapture = () => (held = false);
   $("use").onclick = interact;
 }
 export function reset() {
   if (document.pointerLockElement) document.exitPointerLock();
   clear();
   active = false;
-  local = null;
+  local = snapshot = null;
+  errorX = errorZ = sprint = 0;
   seatBlend = 0;
   arrival = null;
   follow = null;
@@ -709,16 +741,16 @@ export function reset() {
 }
 export function moves(room, list) {
   if (room?.phase !== "lobby") return;
-  for (const [id, x, z, a, y, seat] of list) {
+  for (const [id, x, z, a, y, seat, vx = 0, vz = 0, vy = 0] of list) {
     const p = room.players.find((q) => q.id === id);
-    if (p) p.pos = { x, z, a, y, seat };
+    if (p) p.pos = { x, z, a, y, seat, vx, vz, vy, at: performance.now() };
   }
 }
 const solids = furniture.map(
   ([x, z, w, d, h]) =>
     new T.Box3(
-      new T.Vector3(x - w - 0.2, 0, z - d - 0.2),
-      new T.Vector3(x + w + 0.2, h + 0.25, z + d + 0.2),
+      new T.Vector3(x - w - 0.34, 0, z - d - 0.34),
+      new T.Vector3(x + w + 0.34, h + 0.35, z + d + 0.34),
     ),
 );
 const ray = new T.Ray(),
@@ -771,26 +803,44 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       keys.has("ShiftRight") ||
       Math.hypot(...joy) > 0.9,
     jump = keys.delete("Space");
-  const key = [x, z, fast].join();
+  const key = [x, z, fast, held].join();
   if (
     active &&
     (jump || ((x || z) && t - sent > 0.1) || (key !== last && t - sent > 0.032))
   ) {
-    send("walk", { x, z, fast, jump });
+    send("walk", { x, z, fast, jump, held });
     sent = t;
     last = key;
   }
-  if (
-    !local ||
-    pos.seat !== local.seat ||
-    Math.hypot(pos.x - local.x, pos.z - local.z) > 2.3
-  )
-    local = { ...pos, vy: 0 };
-  if (jump && !local.y) local.vy = 8;
-  if (active) step(local, x, z, fast, dt);
-  for (const k of ["x", "z"])
-    local[k] += (pos[k] - local[k]) * (1 - Math.exp(-dt * (x || z ? 3 : 12)));
-  if (!active || pos.y > local.y + 0.35) local.y = pos.y;
+  // Reconcile each server sample once. Never drag towards a stale packet.
+  if (!local || pos.seat !== local.seat || !active) {
+    local = { ...pos };
+    snapshot = pos;
+    errorX = errorZ = 0;
+  } else if (snapshot !== pos) {
+    snapshot = pos;
+    errorX = pos.x + (pos.vx || 0) * 0.045 - local.x;
+    errorZ = pos.z + (pos.vz || 0) * 0.045 - local.z;
+    if (Math.hypot(errorX, errorZ) > 2.8) {
+      local = { ...pos };
+      errorX = errorZ = 0;
+    } else if (pos.y > 0.45 && !local.y && pos.vy > 0) {
+      local.y = pos.y;
+      local.vy = pos.vy;
+    }
+  }
+  const before = local.y;
+  if (jump) queueJump(local);
+  if (active && local.seat < 0) {
+    const blend = 1 - Math.exp(-dt * (x || z ? 3 : 16));
+    if (free(local.x + errorX * blend, local.z)) local.x += errorX * blend;
+    if (free(local.x, local.z + errorZ * blend)) local.z += errorZ * blend;
+    errorX *= 1 - blend;
+    errorZ *= 1 - blend;
+    step(local, x, z, fast, dt, held);
+    if (!before && local.y) cue("takeoff");
+    if (before && !local.y) cue("landing");
+  }
   const at = (u, v, r) => Math.hypot(local.x - u, local.z - v) < r;
   if (active && at(-9, -11, 6) && t > fireSound) {
     cue("crackle");
@@ -831,7 +881,7 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
   const orbit = angle + (PI - 0.31) * seatBlend;
   const target = new T.Vector3(
     local.x,
-    2.1 + local.y * 0.67 + 0.53 * seatBlend,
+    2.1 + local.y * 0.36 + 0.53 * seatBlend,
     local.z,
   );
   if (!follow) follow = target.clone();
@@ -856,7 +906,14 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
     current + (stop - current) * (1 - Math.exp(-dt * 6)),
   );
   eye.copy(ray.direction).multiplyScalar(current).add(aim);
-  camera.fov = camera.aspect < 0.74 ? 65 : 52;
+  sprint +=
+    (clamp((Math.hypot(local.vx || 0, local.vz || 0) - 4.25) / 2.75, 0, 1) -
+      sprint) *
+    (1 - Math.exp(-6 * dt));
+  camera.fov =
+    (camera.aspect < 0.74 ? 65 : 52) +
+    clamp(+localStorage.viewAngle || 0, -6, 10) +
+    (localStorage.comfort === "on" ? 0 : sprint * 3);
   if (!active) {
     if (!arrival) arrival = [eye.clone(), aim.clone()];
     const u = smooth((ms - 3000) / 2150),
@@ -876,16 +933,32 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       o = c.root,
       b = p === self ? local : p.pos,
       sit = b.seat >= 0;
-    if (!c.walking || c.sit !== sit) {
+    if (!c.walking) {
       o.position.set(b.x, 0, b.z);
       o.rotation.y = b.a;
       c.walking = true;
       c.sit = sit;
     }
-    const dist = Math.hypot(o.position.x - b.x, o.position.z - b.z),
-      k = p === self ? 1 : 1 - Math.exp(-dt * 15);
-    o.position.lerp(new T.Vector3(b.x, sit ? 0.78 : b.y + 0.099, b.z), k);
-    const speed = Math.min(7, (dist * k) / Math.max(0.001, dt));
+    if (c.sit !== sit) {
+      c.sit = sit;
+      c.settle = 0.28;
+    }
+    c.settle = Math.max(0, (c.settle || 0) - dt);
+    const k = p === self && !c.settle ? 1 : 1 - Math.exp(-dt * 17);
+    const lead =
+      p !== self && b.at
+        ? clamp((performance.now() - b.at) / 1000, 0, 0.068)
+        : 0;
+    o.position.lerp(
+      new T.Vector3(
+        b.x + (b.vx || 0) * lead,
+        sit ? 0.78 : Math.max(0, b.y + (b.vy || 0) * lead) + 0.099,
+        b.z + (b.vz || 0) * lead,
+      ),
+      k,
+    );
+    const speed = Math.hypot(b.vx || 0, b.vz || 0),
+      turn = sin(b.a - o.rotation.y);
     o.rotation.y +=
       Math.atan2(sin(b.a - o.rotation.y), cos(b.a - o.rotation.y)) *
       (1 - Math.exp(-dt * 13));
@@ -904,10 +977,11 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       sit,
       speed,
       dance ? age : 0,
+      { turn, vertical: b.vy || 0, talk: p.speaking ? voiceLevel(p.id) : 0 },
     );
     if (p === self && speed > 0.7 && !sit && !b.y && t > walkSound) {
       cue(Math.hypot(b.x, b.z) < 6.8 ? "rug" : "floor");
-      walkSound = t + (speed > 5 ? 0.23 : 0.34);
+      walkSound = t + clamp(1.35 / speed, 0.215, 0.49);
     }
     o.scale.setScalar(1);
     const pt = o.position.clone();

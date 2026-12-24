@@ -1,5 +1,5 @@
 import { migrate, earn, milestones } from "./rules.js";
-import { spawn, step, seats, editPlan } from "./motion.js";
+import { spawn, queueJump, step, seats, editPlan } from "./motion.js";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
@@ -72,6 +72,7 @@ for (const path of [
   "expansion.js",
   "world.js",
   "motion.js",
+  "paw.wav",
   "mansion.js",
   "noir.js",
   "wardrobe.js",
@@ -121,17 +122,19 @@ const server = createServer((req, res) => {
   if (path === "/") path = "/index.html";
   if (!files.has(path)) return res.writeHead(404).end();
   res.writeHead(200, {
-    "Content-Type": path.endsWith(".png")
-      ? "image/png"
-      : path.endsWith(".jpg")
-        ? "image/jpeg"
-        : path.endsWith(".js")
-          ? "text/javascript"
-          : path.endsWith(".woff2")
-            ? "font/woff2"
-            : path.endsWith(".css")
-              ? "text/css"
-              : "text/html",
+    "Content-Type": path.endsWith(".wav")
+      ? "audio/wav"
+      : path.endsWith(".png")
+        ? "image/png"
+        : path.endsWith(".jpg")
+          ? "image/jpeg"
+          : path.endsWith(".js")
+            ? "text/javascript"
+            : path.endsWith(".woff2")
+              ? "font/woff2"
+              : path.endsWith(".css")
+                ? "text/css"
+                : "text/html",
     "X-Content-Type-Options": "nosniff",
   });
   res.end(files.get(path));
@@ -839,8 +842,14 @@ function action(s, m) {
       Math.hypot(m.x, m.z) > 1.01
     )
       return;
-    p.control = { x: m.x, z: m.z, fast: m.fast === true, time: Date.now() };
-    if (m.jump === true && !p.pos.y && p.pos.seat < 0) p.pos.vy = 8;
+    p.control = {
+      x: m.x,
+      z: m.z,
+      held: m.held !== false,
+      fast: m.fast === true,
+      time: Date.now(),
+    };
+    if (m.jump === true) queueJump(p.pos);
     return;
   }
   if (r.phase === "lobby" && k === "sit") {
@@ -862,6 +871,8 @@ function action(s, m) {
         vy: 0,
       });
     }
+    Object.assign(b, { vx: 0, vz: 0, vy: 0, buffer: 0 });
+    p.control = null;
     return state(r);
   }
   if (r.phase === "lobby" && k === "say" && Date.now() > (p.lastChat || 0)) {
@@ -983,13 +994,14 @@ setInterval(() => {
       for (const p of r.players) {
         const v =
           p.control && now - p.control.time < 350 ? p.control : { x: 0, z: 0 };
-        step(p.pos, v.x, v.z, v.fast, dt);
+        step(p.pos, v.x, v.z, v.fast, dt, v.held);
       }
       if (now >= (r.broadcast || 0)) {
         const moves = r.players.map(({ id, pos: b }) => [
           id,
           ...[b.x, b.z, b.a, b.y].map((x) => Math.round(x * 100) / 100),
           b.seat,
+          ...[b.vx, b.vz, b.vy].map((v) => Math.round((v || 0) * 100) / 100),
         ]);
         const key = JSON.stringify(moves);
         if (key !== r.motionKey || now - r.lastSync > 1200) {
