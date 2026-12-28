@@ -15,6 +15,33 @@ export const odds = [
 export const boxes = ["Standard", "Atelier", "Royal", "Tierwelt"];
 export const tuxedo = 240;
 export const items = [
+  [310, 10, 1, "Kavalier", 1, "Kompakte Duellpistole mit Griff aus Nussbaum."],
+  [
+    311,
+    10,
+    2,
+    "Mitternacht",
+    2,
+    "Sechsschüssiger Theaterrevolver mit gravierter Trommel.",
+  ],
+  [
+    312,
+    10,
+    3,
+    "Goldrausch",
+    4,
+    "Goldene Variante des Kavaliers mit dunklem Griff.",
+  ],
+  [313, 10, 4, "Doppeldonner", 3, "Zwei Läufe und ein leuchtender Kristall."],
+  [314, 10, 5, "Kranich", 3, "Geschwungene Klinge mit geflochtenem Griff."],
+  [315, 10, 6, "Konfettikönig", 2, "Gestreifte Kanone für Papierkonfetti."],
+  [316, 10, 7, "Bonbon", 1, "Weicher Jahrmarkthammer mit Zuckerguss."],
+  [317, 10, 8, "Fang des Tages", 2, "Ein sehr überzeugender Hering."],
+  [318, 11, 1, "Goldregen", 2, "Ein letzter Konfettiregen."],
+  [319, 11, 2, "Nebel", 1, "Verschwinde in einer Rauchwolke."],
+  [320, 11, 3, "Raster", 3, "Zerfalle in bunte Pixel."],
+  [321, 11, 4, "Spuk", 3, "Ein blasser Geist schwebt empor."],
+  [322, 11, 5, "Sternstunde", 2, "Ein Wirbel aus goldenen Sternen."],
   [
     240,
     13,
@@ -180,6 +207,8 @@ export const groups = {
   7: "Emotes & Tänze",
   8: "Siegesanimationen",
   9: "Niederlagenanimationen",
+  10: "Requisiten",
+  11: "Abgang",
   13: "Komplettoutfits",
   20: "Fellfarbe",
 };

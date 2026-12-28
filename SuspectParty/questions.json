@@ -1,0 +1,1624 @@
+{
+  "Alltag": [
+    [
+      "Wie oft duschst du pro Woche?",
+      "Wie oft kochst du pro Woche?"
+    ],
+    [
+      "Wie viele Stunden schläfst du pro Nacht?",
+      "Wie viele Stunden bist du täglich am Handy?"
+    ],
+    [
+      "Was findest du immer in deiner Jackentasche?",
+      "Was hast du zuletzt in der Waschmaschine vergessen?"
+    ],
+    [
+      "Was wäre dein erster Kauf nach einem Umzug?",
+      "Was würdest du gebraucht kaufen?"
+    ],
+    [
+      "Wofür stellst du dir einen Wecker?",
+      "Wofür kommst du trotzdem zu spät?"
+    ],
+    [
+      "Welches Möbelstück würdest du sofort ersetzen?",
+      "Welches Möbelstück würdest du bei einem Umzug zurücklassen?"
+    ],
+    [
+      "Welche Hausarbeit schiebst du am längsten auf?",
+      "Welche Hausarbeit würdest du einem Roboter beibringen?"
+    ],
+    [
+      "Wie viele Minuten brauchst du morgens im Bad?",
+      "Wie viele Minuten brauchst du zum Einschlafen?"
+    ],
+    [
+      "Welchen Geruch verbindest du mit Zuhause?",
+      "Welcher Duft erinnert dich an deine Kindheit?"
+    ],
+    [
+      "Was kaufst du fast bei jedem Einkauf?",
+      "Was fehlt dir am häufigsten im Kühlschrank?"
+    ],
+    [
+      "Welche App öffnest du morgens zuerst?",
+      "Welche App lenkt dich am meisten ab?"
+    ],
+    [
+      "Was liegt neben deinem Bett?",
+      "Was nimmst du mit aufs Sofa?"
+    ],
+    [
+      "Was verleihst du nur ungern?",
+      "Was vergisst du oft zurückzugeben?"
+    ],
+    [
+      "Welches Geräusch weckt dich sofort?",
+      "Welches Geräusch nervt dich im Zug?"
+    ],
+    [
+      "Wie viele ungelesene Nachrichten hast du gerade?",
+      "Wie viele Fotos hast du letzte Woche gemacht?"
+    ],
+    [
+      "Welchen Tag hältst du dir am liebsten frei?",
+      "An welchem Wochentag erledigst du die meisten Besorgungen?"
+    ],
+    [
+      "Was trägst du zuhause am liebsten?",
+      "Was ziehst du nur zum Müllrausbringen an?"
+    ],
+    [
+      "Welches Gerät benutzt du jeden Tag?",
+      "Welches Gerät wäre teuer zu ersetzen?"
+    ],
+    [
+      "Was hortest du in einer Schublade?",
+      "Wonach suchst du immer kurz vor dem Losgehen?"
+    ],
+    [
+      "Was bestellst du lieber online?",
+      "Was kaufst du selten zum vollen Preis?"
+    ],
+    [
+      "Wie viele Minuten dauert dein üblicher Heimweg?",
+      "Wie viele Minuten dauert dein Frühstück am Wochenende?"
+    ],
+    [
+      "Was machst du beim Telefonieren nebenbei?",
+      "Was machst du beim Warten auf die Bahn?"
+    ],
+    [
+      "Wo versteckst du kleine Geschenke?",
+      "Wo würdest du einen Ersatzschlüssel suchen?"
+    ],
+    [
+      "Was brauchst du nach einem anstrengenden Tag?",
+      "Was hilft dir gegen schlechte Laune?"
+    ],
+    [
+      "Welches Getränk steht oft auf deinem Schreibtisch?",
+      "Welches Getränk kaufst du unterwegs?"
+    ],
+    [
+      "Was sammelst du ohne Absicht?",
+      "Was würdest du beim Ausmisten zuerst wegwerfen?"
+    ],
+    [
+      "Wofür benutzt du dein Handy außer zum Schreiben?",
+      "Wofür würdest du ein Tablet kaufen?"
+    ],
+    [
+      "Was würdest du aus einem brennenden Haus retten?",
+      "Was ist dein wertvollster persönlicher Besitz?"
+    ],
+    [
+      "Wie viele Paar Schuhe besitzt du?",
+      "Wie viele Tassen stehen bei dir im Schrank?"
+    ],
+    [
+      "Was machst du am liebsten sonntags?",
+      "Was würdest du an einem Regentag tun?"
+    ],
+    [
+      "Welches Kleidungsstück besitzt du mehrfach?",
+      "Welches Kleidungsstück würdest du auf Vorrat kaufen?"
+    ],
+    [
+      "Welche Kleinigkeit macht deinen Morgen besser?",
+      "Worauf freust du dich im Hotel?"
+    ],
+    [
+      "Was würdest du auf einem Flohmarkt suchen?",
+      "Was würdest du auf einem Flohmarkt verkaufen?"
+    ],
+    [
+      "Was hat in deinem Rucksack einen festen Platz?",
+      "Was brauchst du bei einem Stromausfall unterwegs?"
+    ],
+    [
+      "Wofür gibst du zu viel Geld aus?",
+      "Wofür sparst du gerade?"
+    ],
+    [
+      "Was erledigst du lieber nachts?",
+      "Was machst du am liebsten ganz allein?"
+    ],
+    [
+      "Wie oft drückst du morgens auf Schlummern?",
+      "Wie oft schaust du nachts auf die Uhr?"
+    ],
+    [
+      "Was hast du zuletzt repariert?",
+      "Was ist bei dir zuletzt kaputtgegangen?"
+    ],
+    [
+      "Welche Ecke deiner Wohnung ist am gemütlichsten?",
+      "Wo würdest du dich bei Besuch verstecken?"
+    ],
+    [
+      "Was steht ganz oben auf deiner Einkaufsliste?",
+      "Was würdest du dir vom Nachbarn leihen?"
+    ]
+  ],
+  "Gaming": [
+    [
+      "Bei welchem Spiel vergisst du die Zeit?",
+      "Welches Spiel frustriert dich am meisten?"
+    ],
+    [
+      "In welchem Genre bist du richtig gut?",
+      "Welches Genre schaust du lieber als du es spielst?"
+    ],
+    [
+      "Wie viele Stunden dauert ein typischer Spieleabend bei dir?",
+      "Wie viele Stunden spielst du an einem freien Sonntag?"
+    ],
+    [
+      "Welches Spiel würdest du einem Anfänger zeigen?",
+      "Welches Spiel spielst du heimlich immer noch?"
+    ],
+    [
+      "Welche Farbe hat dein Lieblingsskin?",
+      "Welche Farbe würdest du für ein Gegnerteam nehmen?"
+    ],
+    [
+      "Was plünderst du in einem Dungeon zuerst?",
+      "Was würdest du einem Mitspieler schenken?"
+    ],
+    [
+      "Welche Klasse spielst du in einer Gruppe?",
+      "Welche Klasse sollte der beste Spieler übernehmen?"
+    ],
+    [
+      "Welche Fähigkeit würdest du zuerst verbessern?",
+      "Welche Fähigkeit unterschätzen Anfänger?"
+    ],
+    [
+      "Was baust du zuerst in einer offenen Spielwelt?",
+      "Was würde dein Team nach einem Angriff neu bauen?"
+    ],
+    [
+      "Welches Spiel verdient eine Fortsetzung?",
+      "Welches Spiel braucht dringend ein Update?"
+    ],
+    [
+      "Wie viele Euro darf ein gutes Spiel kosten?",
+      "Wie viele Euro hast du zuletzt für ein Spiel bezahlt?"
+    ],
+    [
+      "Was rufst du beim Gewinnen?",
+      "Was sagst du nach einer knappen Niederlage?"
+    ],
+    [
+      "Welches Tier wäre dein Begleiter im Spiel?",
+      "Welches Tier wäre ein überraschender Endgegner?"
+    ],
+    [
+      "Was gehört an einen guten Gamingplatz?",
+      "Was würdest du einem Streamer schenken?"
+    ],
+    [
+      "Welche Map-Umgebung magst du am liebsten?",
+      "Wo verstecken sich Camper am besten?"
+    ],
+    [
+      "Welche Taste belegst du für Spezialfähigkeiten?",
+      "Welche Taste drückst du im Chaos aus Versehen?"
+    ],
+    [
+      "Wie viele Spieler gehören in dein perfektes Team?",
+      "Mit wie vielen Leuten spielst du regelmäßig?"
+    ],
+    [
+      "Welches Spiel ist perfekt für einen Abend zu zweit?",
+      "Welches Spiel stellt Freundschaften auf die Probe?"
+    ],
+    [
+      "Was machst du während eines Ladebildschirms?",
+      "Was machst du nach dem Ausscheiden?"
+    ],
+    [
+      "Welches Item sparst du bis zum Schluss auf?",
+      "Welches Item vergisst du immer einzusetzen?"
+    ],
+    [
+      "Welche Art von Mission spielst du zweimal?",
+      "Welche Art von Mission dauert dir zu lange?"
+    ],
+    [
+      "Was wäre dein Name als Profi?",
+      "Welchen Namen würdest du einem Bot geben?"
+    ],
+    [
+      "Welchen Ort erkundest du in einer neuen Stadt zuerst?",
+      "Wo suchst du in einem Rollenspiel geheime Händler?"
+    ],
+    [
+      "Was verrät einen guten Teamspieler?",
+      "Woran erkennst du einen erfahrenen Gegner?"
+    ],
+    [
+      "Welches Spiel hat die schönste Musik?",
+      "Bei welchem Spiel kennst du das Menü auswendig?"
+    ],
+    [
+      "Welchen Gegenstand würdest du verzaubern?",
+      "Welches Ausrüstungsteil geht bei dir zuerst kaputt?"
+    ],
+    [
+      "Wie viele Minuten wartest du auf ein Match?",
+      "Wie viele Minuten brauchst du zum Aufwärmen?"
+    ],
+    [
+      "Was sollte man in der ersten Runde kaufen?",
+      "Was fehlt dir meistens in der letzten Runde?"
+    ],
+    [
+      "Welche Ressource sammelst du ständig?",
+      "Welche Ressource würdest du teuer verkaufen?"
+    ],
+    [
+      "Welches Spiel verbindest du mit deiner Kindheit?",
+      "Welches Spiel sieht heute ziemlich alt aus?"
+    ],
+    [
+      "Wo würdest du deine Basis errichten?",
+      "Wo würdest du einen Schatz verstecken?"
+    ],
+    [
+      "In welchem Genre würdest du dein erstes Spiel entwickeln?",
+      "Welches Genre ist schwer zu meistern?"
+    ],
+    [
+      "Welcher Fehler kostet euch oft den Sieg?",
+      "Was wirfst du deinem Team im Stillen vor?"
+    ],
+    [
+      "Welchen Preis wünschst du dir bei einem Turnier?",
+      "Was würde dich zur Teilnahme an einem Gewinnspiel reizen?"
+    ],
+    [
+      "Welche Rolle übernimmst du im Sprachchat?",
+      "Welche Rolle braucht dein Team in einer Krise?"
+    ],
+    [
+      "Was würdest du an einem Controller ändern?",
+      "Was geht an einem Controller zuerst kaputt?"
+    ],
+    [
+      "Welche Aktion verdient einen Erfolg?",
+      "Wofür hast du schon einmal Applaus im Chat bekommen?"
+    ],
+    [
+      "Welches Spiel würdest du gern neu entdecken?",
+      "Welches Spiel hast du zu früh aufgehört?"
+    ],
+    [
+      "Worauf achtest du bei einem neuen Monitor?",
+      "Wofür würdest du bei einer Konsole mehr bezahlen?"
+    ],
+    [
+      "Was wäre dein Siegestanz?",
+      "Welche Bewegung würde einen Gegner besonders ärgern?"
+    ]
+  ],
+  "Anime": [
+    [
+      "Welchen Anime würdest du zuerst empfehlen?",
+      "Welcher Anime hat dich überrascht?"
+    ],
+    [
+      "Welche Haarfarbe hätte deine Hauptfigur?",
+      "Welche Haarfarbe passt zu einem Rivalen?"
+    ],
+    [
+      "Welche Kraft würdest du trainieren?",
+      "Welche Kraft wäre im Alltag gefährlich?"
+    ],
+    [
+      "Welches Essen gehört in eine Trainingspause?",
+      "Was würde ein Held nach einem Sieg bestellen?"
+    ],
+    [
+      "Welches Tier würde dich auf Reisen begleiten?",
+      "Welches Tier könnte in Wahrheit ein Geist sein?"
+    ],
+    [
+      "Wie viele Folgen schaust du am Stück?",
+      "Nach wie vielen Folgen gibst du einer Serie keine Chance mehr?"
+    ],
+    [
+      "Was wäre dein Erkennungszeichen?",
+      "Welches Accessoire würde ein mysteriöser Fremder tragen?"
+    ],
+    [
+      "Wo beginnt deine erste Folge?",
+      "Wo findet ein geheimes Treffen statt?"
+    ],
+    [
+      "Welche Jahreszeit passt zu einer Liebesgeschichte?",
+      "Zu welcher Jahreszeit sollte ein Schuldrama enden?"
+    ],
+    [
+      "Welches Element würdest du beherrschen?",
+      "Welches Element passt zu einem hitzigen Rivalen?"
+    ],
+    [
+      "Was wäre dein größtes Trainingsziel?",
+      "Wovon träumt ein junger Abenteurer?"
+    ],
+    [
+      "Welchen Anime würdest du noch einmal schauen?",
+      "Welcher Anime hat ein umstrittenes Ende?"
+    ],
+    [
+      "Welchen Beruf hätte dein Mentor?",
+      "Welchen Beruf hätte ein getarnter Held?"
+    ],
+    [
+      "Was steckt in deiner magischen Tasche?",
+      "Was findet die Gruppe in einer alten Ruine?"
+    ],
+    [
+      "Wie viele Mitglieder hätte deine Crew?",
+      "Wie viele Gegner treten im letzten Kampf gegen dich an?"
+    ],
+    [
+      "Welche Farbe hat deine Aura?",
+      "Welche Farbe hat ein verbotener Zauber?"
+    ],
+    [
+      "Wie heißt dein Spezialangriff?",
+      "Wie heißt der Angriff eines übermütigen Anfängers?"
+    ],
+    [
+      "Wo würdest du eine Akademie errichten?",
+      "Wo liegt der Eingang zur Geisterwelt?"
+    ],
+    [
+      "Welches Instrument begleitet deinen Auftritt?",
+      "Welches Instrument passt zu einer traurigen Rückblende?"
+    ],
+    [
+      "Welcher Anime hat die besten Kämpfe?",
+      "Welcher Anime hat besonders laute Fans?"
+    ],
+    [
+      "Was bringt dich in der Schule in Schwierigkeiten?",
+      "Was tut ein Animeheld statt zu lernen?"
+    ],
+    [
+      "Welche Schwäche macht einen Helden sympathisch?",
+      "Was würde einen perfekten Schurken lächerlich machen?"
+    ],
+    [
+      "Welches Verkehrsmittel nutzt deine Gruppe?",
+      "Womit würdest du in eine fliegende Stadt reisen?"
+    ],
+    [
+      "Was würdest du einem Drachen schenken?",
+      "Was könnte ein kleiner Dämon im Dorf stehlen?"
+    ],
+    [
+      "Welches Wetter passt zum großen Finale?",
+      "Welches Wetter passt zu einem dramatischen Abschied?"
+    ],
+    [
+      "Welche Frucht könnte Kräfte verleihen?",
+      "Welche Frucht passt zum Maskottchen einer Serie?"
+    ],
+    [
+      "Welches Genre passt zu deinem Leben als Anime?",
+      "Welches Genre würdest du mit Freunden schauen?"
+    ],
+    [
+      "Was wäre der Preis für deine Zauberkraft?",
+      "Was verliert ein Held am Anfang seiner Reise?"
+    ],
+    [
+      "Welchen Ort würdest du in einer Bonusfolge besuchen?",
+      "Wo würde ein chaotisches Klassentreffen stattfinden?"
+    ],
+    [
+      "Was würde dich in einer fremden Welt retten?",
+      "Was könnte ein Held von zuhause mitbringen?"
+    ],
+    [
+      "Wie viele Jahre würdest du bei einem Meister trainieren?",
+      "Wie viele Jahre dauert der ideale Zeitsprung?"
+    ],
+    [
+      "Welches Kleidungsstück gehört zu deiner Uniform?",
+      "Woran erkennt man den Anführer einer Bande?"
+    ],
+    [
+      "Wie lautet der letzte Satz deiner Serie?",
+      "Was sagt ein Rivale vor dem Rückkampf?"
+    ],
+    [
+      "Welche Kreatur bewacht deinen Tempel?",
+      "Welche Kreatur lebt unter der Schule?"
+    ],
+    [
+      "Welche Stadt wäre eine gute Anime-Kulisse?",
+      "Welche Stadt würdest du in einem Animationsfilm wiedererkennen?"
+    ],
+    [
+      "Welcher Anime hat die beste erste Folge?",
+      "Welcher Anime wurde dir am häufigsten empfohlen?"
+    ],
+    [
+      "Welches Hobby hätte dein bester Freund in einer Anime-Serie?",
+      "Was macht ein Held im Ruhestand?"
+    ],
+    [
+      "Welchen Schatz sucht deine Crew?",
+      "Was liegt im versiegelten Palast?"
+    ],
+    [
+      "Welche Sportart verdient eine eigene Serie?",
+      "Welche Sportart würde ein übermotivierter Schüler ausprobieren?"
+    ],
+    [
+      "Wie würdest du dein Luftschiff nennen?",
+      "Wie heißt das Hauptquartier deiner Gilde?"
+    ]
+  ],
+  "Reisen": [
+    [
+      "In welchem Land würdest du gerne leben?",
+      "In welchem Land würdest du niemals leben wollen?"
+    ],
+    [
+      "Welche Stadt willst du unbedingt besuchen?",
+      "Welche Stadt findest du als Reiseziel überbewertet?"
+    ],
+    [
+      "Was packst du als Erstes ein?",
+      "Was vergisst du regelmäßig im Hotel?"
+    ],
+    [
+      "Wie viele Tage dauert dein perfekter Urlaub?",
+      "Wie viele Tage hältst du Camping aus?"
+    ],
+    [
+      "Wohin würdest du spontan mit dem Zug fahren?",
+      "Wo würdest du gerne einen Zwischenstopp einlegen?"
+    ],
+    [
+      "Welches Land hat die beste Küche?",
+      "In welchem Land würdest du einen Kochkurs machen?"
+    ],
+    [
+      "Was kaufst du am Flughafen?",
+      "Was ist an einer Tankstelle zu teuer?"
+    ],
+    [
+      "Was ist dein liebstes Souvenir?",
+      "Was würdest du deinen Eltern mitbringen?"
+    ],
+    [
+      "Welche Sprache möchtest du lernen?",
+      "Welche Sprache würdest du im Ausland gern besser verstehen?"
+    ],
+    [
+      "Wo sitzt du im Flugzeug am liebsten?",
+      "Wo sitzt du am liebsten im Fernbus?"
+    ],
+    [
+      "Was machst du nach dem Einchecken zuerst?",
+      "Was machst du bei schlechtem Wetter im Hotel?"
+    ],
+    [
+      "Wie viele Stunden würdest du am Stück fliegen?",
+      "Wie viele Stunden würdest du an einem Tag Zug fahren?"
+    ],
+    [
+      "Welche Insel würdest du besuchen?",
+      "Auf welcher Insel würdest du gerne stranden?"
+    ],
+    [
+      "Welche Sehenswürdigkeit willst du einmal sehen?",
+      "Welche Sehenswürdigkeit kennst du vor allem von Fotos?"
+    ],
+    [
+      "Welches Tier würdest du auf Safari fotografieren?",
+      "Welchem Tier möchtest du auf Safari lieber ausweichen?"
+    ],
+    [
+      "Was nimmst du an den Strand mit?",
+      "Was würdest du an der Hotelbar liegen lassen?"
+    ],
+    [
+      "In welcher Stadt würdest du Silvester feiern?",
+      "Welche Stadt ist dir im Sommer zu voll?"
+    ],
+    [
+      "Wie viele Euro gibst du pro Nacht für ein Zimmer aus?",
+      "Wie viele Euro würdest du pro Nacht für eine Berghütte zahlen?"
+    ],
+    [
+      "Welches Land würdest du mit dem Auto bereisen?",
+      "Welches Land würdest du mit dem Zug durchqueren?"
+    ],
+    [
+      "Was gehört auf eine lange Autofahrt?",
+      "Was hilft gegen Langeweile im Flugzeug?"
+    ],
+    [
+      "Welches Getränk bestellst du am Pool?",
+      "Was trinkst du beim Frühstück im Urlaub?"
+    ],
+    [
+      "Wo stellst du dein Zelt auf?",
+      "Wo wäre ein schöner Platz für ein Picknick?"
+    ],
+    [
+      "Welche Aktivität buchst du im Voraus?",
+      "Wofür würdest du im Urlaub früh aufstehen?"
+    ],
+    [
+      "Was würdest du am Meer sammeln?",
+      "Was findest du nach dem Urlaub im Kofferboden?"
+    ],
+    [
+      "Wohin geht deine Hochzeitsreise?",
+      "Wohin würdest du für eine Auszeit alleine reisen?"
+    ],
+    [
+      "Was sollte ein gutes Hotel kostenlos anbieten?",
+      "Was würdest du bei einer Unterkunft extra bezahlen?"
+    ],
+    [
+      "Wie viele Minuten vor Abfahrt bist du am Bahnhof?",
+      "Wie viele Minuten wartest du auf einen verspäteten Bus?"
+    ],
+    [
+      "Welche europäische Hauptstadt reizt dich?",
+      "Welche europäische Hauptstadt würdest du im Winter besuchen?"
+    ],
+    [
+      "Was ziehst du für einen langen Flug an?",
+      "Was kaufst du bei verlorenem Gepäck zuerst?"
+    ],
+    [
+      "Welches Transportmittel macht dir im Urlaub Spaß?",
+      "Welches Transportmittel wäre im Ausland ein Abenteuer?"
+    ],
+    [
+      "Was fotografierst du auf Reisen ständig?",
+      "Was würdest du auf eine Postkarte drucken?"
+    ],
+    [
+      "Wo würdest du auf einer Kreuzfahrt Zeit verbringen?",
+      "Wo suchst du im Ferienresort Ruhe?"
+    ],
+    [
+      "Welchen Snack nimmst du mit auf eine Wanderung?",
+      "Was würdest du an einem Bahnhofskiosk kaufen?"
+    ],
+    [
+      "In welchem Monat reist du am liebsten?",
+      "In welchem Monat würdest du Last Minute buchen?"
+    ],
+    [
+      "Welche Stadt möchtest du von oben sehen?",
+      "Welche Stadt ist nachts am schönsten?"
+    ],
+    [
+      "Was sollte ein Reiseleiter gut können?",
+      "Was erwartest du von einem Reisebegleiter?"
+    ],
+    [
+      "Wohin würdest du für ein Wochenende fliegen?",
+      "Wo würdest du einen runden Geburtstag feiern?"
+    ],
+    [
+      "Was würdest du im Ausland vermissen?",
+      "Was würdest du vorsichtshalber von zuhause mitnehmen?"
+    ],
+    [
+      "Wie viele Bücher packst du für zwei Wochen ein?",
+      "Wie viele Bücher schaffst du im Strandurlaub?"
+    ],
+    [
+      "Welche Landschaft beruhigt dich?",
+      "Welche Landschaft wäre ideal für einen Abenteuerfilm?"
+    ]
+  ],
+  "Essen": [
+    [
+      "Was ist dein Lieblingsessen?",
+      "Welches Essen findest du ekelhaft?"
+    ],
+    [
+      "Was gehört unbedingt auf eine Pizza?",
+      "Was würdest du von einer Pizza herunterpicken?"
+    ],
+    [
+      "Welches Gemüse schmeckt dir roh?",
+      "Welches Gemüse hast du als Kind gehasst?"
+    ],
+    [
+      "Was bestellst du beim ersten Date?",
+      "Was kochst du, wenn Besuch kommt?"
+    ],
+    [
+      "Welches Gewürz benutzt du zu oft?",
+      "Welches Gewürz darf in keiner Küche fehlen?"
+    ],
+    [
+      "Wie viele Stücke Pizza schaffst du?",
+      "Wie viele Stücke Pizza lässt du für deine Freunde übrig?"
+    ],
+    [
+      "Welcher Nachtisch geht immer?",
+      "Welcher Nachtisch ist viel zu süß?"
+    ],
+    [
+      "Was isst du heimlich nachts?",
+      "Was kaufst du an der Kinokasse?"
+    ],
+    [
+      "Welche Soße passt zu Pommes?",
+      "Welche Soße passt auf einen Burger?"
+    ],
+    [
+      "Welches Obst gehört ins Müsli?",
+      "Welches Obst schmeckt im Kuchen am besten?"
+    ],
+    [
+      "Welche Eissorte bestellst du zuerst?",
+      "Welche Eissorte würdest du aus Neugier probieren?"
+    ],
+    [
+      "Was wäre dein letztes Frühstück?",
+      "Was würdest du im Bett serviert bekommen wollen?"
+    ],
+    [
+      "Welches Gericht gelingt dir immer?",
+      "Welches Gericht würdest du einem Anfänger beibringen?"
+    ],
+    [
+      "Was brennt dir oft an?",
+      "Was lässt du beim Kochen nie aus den Augen?"
+    ],
+    [
+      "Welchen Käse legst du aufs Brot?",
+      "Welchen Käse würdest du überbacken?"
+    ],
+    [
+      "Welche Süßigkeit macht süchtig?",
+      "Welche Süßigkeit klebt in den Zähnen?"
+    ],
+    [
+      "Womit füllst du einen Pfannkuchen?",
+      "Womit würdest du eine Waffel garnieren?"
+    ],
+    [
+      "Wie viele Euro zahlst du für ein Mittagessen?",
+      "Wie viele Euro darf ein guter Burger kosten?"
+    ],
+    [
+      "Was würdest du zum Grillabend mitbringen?",
+      "Was bleibt beim Buffet oft übrig?"
+    ],
+    [
+      "Welcher Snack krümelt am meisten?",
+      "Was isst du ungern im Auto?"
+    ],
+    [
+      "Was bestellst du beim Lieferservice?",
+      "Was schmeckt am nächsten Tag noch besser?"
+    ],
+    [
+      "Welche Suppe macht dich glücklich?",
+      "Welche Suppe kennst du aus der Kindheit?"
+    ],
+    [
+      "Was kaufst du beim Bäcker?",
+      "Was packst du für einen Ausflug ein?"
+    ],
+    [
+      "Was isst du mit den Händen?",
+      "Was hinterlässt die schlimmsten Flecken?"
+    ],
+    [
+      "Welches Getränk passt zu scharfem Essen?",
+      "Was würdest du nach dem Sport trinken?"
+    ],
+    [
+      "Welches Gericht braucht viel Knoblauch?",
+      "Welches Gericht riecht man im ganzen Haus?"
+    ],
+    [
+      "Wofür lohnt sich langes Anstehen?",
+      "Was würdest du auf einem Straßenfest essen?"
+    ],
+    [
+      "Welche Zutat macht einen Salat spannend?",
+      "Welche Zutat würdest du in einen Wrap rollen?"
+    ],
+    [
+      "Was gehört ins perfekte Sandwich?",
+      "Was würdest du aus dem Kühlschrank direkt essen?"
+    ],
+    [
+      "Wie viele Minuten kochst du an einem Werktag?",
+      "Wie viele Minuten wartest du höchstens auf warmes Essen?"
+    ],
+    [
+      "Welches Essen macht dich müde?",
+      "Was bestellst du nach einem langen Tag?"
+    ],
+    [
+      "Was würdest du in Schokolade tauchen?",
+      "Was würdest du auf einen Obstspieß stecken?"
+    ],
+    [
+      "Was trinkst du lieber mit Eis?",
+      "Was bestellst du im Sommer im Café?"
+    ],
+    [
+      "Welche Beilage würdest du nachbestellen?",
+      "Welche Beilage könntest du als Hauptgericht essen?"
+    ],
+    [
+      "Was schmeckt selbstgemacht besser?",
+      "Was kaufst du gern auf dem Wochenmarkt?"
+    ],
+    [
+      "Was ist dir im Restaurant zu teuer?",
+      "Was teilst du im Restaurant mit Freunden?"
+    ],
+    [
+      "Welchen Kuchen wünschst du dir zum Geburtstag?",
+      "Welchen Kuchen würdest du zum Schulfest backen?"
+    ],
+    [
+      "Was landet bei dir im Smoothie?",
+      "Was gehört in einen guten Fruchtsalat?"
+    ],
+    [
+      "Was würdest du auf einer einsamen Insel anbauen?",
+      "Welche Pflanze möchtest du in der Küche ziehen?"
+    ],
+    [
+      "Welches Essen verdient eine eigene Feier?",
+      "Was würdest du bei einem Wettessen wählen?"
+    ]
+  ],
+  "Schule": [
+    [
+      "Welches Fach mochtest du am meisten?",
+      "Welches Fach würdest du freiwillig unterrichten?"
+    ],
+    [
+      "Wo sitzt du im Klassenraum am liebsten?",
+      "Wo setzt man sich zum unauffälligen Essen hin?"
+    ],
+    [
+      "Wie viele Minuten lernst du vor einem Test?",
+      "Wie viele Minuten brauchst du für Hausaufgaben?"
+    ],
+    [
+      "Was steckt unten in deiner Schultasche?",
+      "Was findet der Hausmeister unter der letzten Bank?"
+    ],
+    [
+      "Was hast du in der Pause gegessen?",
+      "Was würdest du am Schulkiosk verkaufen?"
+    ],
+    [
+      "Welche Ausrede erklärt fehlende Hausaufgaben?",
+      "Welche Ausrede erklärt Verspätungen?"
+    ],
+    [
+      "Was kritzelst du ins Heft?",
+      "Was würdest du an die Tafel malen?"
+    ],
+    [
+      "Welches Fach sollte später am Tag stattfinden?",
+      "In welchem Fach bist du fast eingeschlafen?"
+    ],
+    [
+      "Was hast du am häufigsten ausgeliehen?",
+      "Was vergessen Schüler vor einer Prüfung?"
+    ],
+    [
+      "Wohin sollte die Klassenfahrt gehen?",
+      "Wo wäre ein spannender Ausflug für den Geschichtskurs?"
+    ],
+    [
+      "Was ist dein Job bei der Gruppenarbeit?",
+      "Was würdest du bei einem Referat freiwillig übernehmen?"
+    ],
+    [
+      "Welches Thema wäre perfekt für ein Referat?",
+      "Worüber könntest du ohne Vorbereitung reden?"
+    ],
+    [
+      "Wie viele Schüler gehören in eine Klasse?",
+      "Wie viele Schüler waren in deiner Klasse?"
+    ],
+    [
+      "Welche AG hättest du gern besucht?",
+      "Welche AG würdest du gründen?"
+    ],
+    [
+      "Was bringt eine Klasse zum Lachen?",
+      "Was passiert, wenn der Lehrer kurz rausgeht?"
+    ],
+    [
+      "Was gehört in ein gutes Abschlussjahrbuch?",
+      "Was würdest du für das Klassentreffen aufheben?"
+    ],
+    [
+      "Welcher Raum ist in der Schule am schönsten?",
+      "Wo würdest du eine Freistunde verbringen?"
+    ],
+    [
+      "Was sollte man in der Schule wirklich lernen?",
+      "Was hättest du früher gern gekonnt?"
+    ],
+    [
+      "Was hast du im Unterricht verloren?",
+      "Was hast du im Unterricht kaputtgemacht?"
+    ],
+    [
+      "Welche Sprache sollte man in der Schule anbieten?",
+      "Welche Sprache würdest du für eine Prüfung wählen?"
+    ],
+    [
+      "Wie viele Minuten sollte eine Schulstunde dauern?",
+      "Wie viele Minuten sollte die große Pause dauern?"
+    ],
+    [
+      "Was ist das Beste am letzten Schultag?",
+      "Worauf freut man sich nach einer Klassenarbeit?"
+    ],
+    [
+      "Welche Farbe hatte dein Lieblingsheft?",
+      "Welche Farbe hat für dich das Fach Mathe?"
+    ],
+    [
+      "Was gehört auf den Schulhof?",
+      "Was fehlt auf einem langweiligen Spielplatz?"
+    ],
+    [
+      "Was ist eine typische Lehrerfrage?",
+      "Was sagen Eltern beim Blick ins Hausaufgabenheft?"
+    ],
+    [
+      "Welche Sportart mochtest du im Unterricht?",
+      "Welche Sportart würde deine Klasse beim Turnier wählen?"
+    ],
+    [
+      "Was würdest du im Werkunterricht bauen?",
+      "Was könnte man auf dem Schulbasar verkaufen?"
+    ],
+    [
+      "Welche Regel würdest du als Schulleitung einführen?",
+      "Welche Regel würde ein Klassensprecher vorschlagen?"
+    ],
+    [
+      "Was war dein Traumjob als Kind?",
+      "Welchen Beruf würdest du beim Praktikum testen?"
+    ],
+    [
+      "Was macht eine gute Lehrkraft aus?",
+      "Was zeichnet einen guten Trainer aus?"
+    ],
+    [
+      "Was schreibst du auf einen Spickzettel?",
+      "Was vergisst du in Prüfungen zuerst?"
+    ],
+    [
+      "Mit welchem Gegenstand macht man im Unterricht Lärm?",
+      "Was wäre ein improvisiertes Musikinstrument im Klassenraum?"
+    ],
+    [
+      "Wie viele Tage sollte eine Klassenfahrt dauern?",
+      "Wie viele Tage würdest du bei einer Gastfamilie bleiben?"
+    ],
+    [
+      "Welche Note würdest du dir für Ordnung geben?",
+      "Welche Note verdienst du für Pünktlichkeit?"
+    ],
+    [
+      "Was würdest du am Stundenplan ändern?",
+      "Was wäre dein erster Wunsch an die Schulleitung?"
+    ],
+    [
+      "Was gab es in der Mensa zu oft?",
+      "Was sollte es in der Mensa öfter geben?"
+    ],
+    [
+      "Was machst du auf dem Schulweg?",
+      "Was tust du kurz vor Unterrichtsbeginn?"
+    ],
+    [
+      "Welches Fach wäre spannend als Spiel?",
+      "Welches Fach verdient bessere Erklärvideos?"
+    ],
+    [
+      "Was würdest du in einem Schließfach lagern?",
+      "Was sollte man für den Schulsport dabeihaben?"
+    ],
+    [
+      "Welche Erinnerung gehört in die Abschlussrede?",
+      "Worüber lacht die Klasse noch Jahre später?"
+    ]
+  ],
+  "Sport": [
+    [
+      "Wie oft trainierst du pro Woche?",
+      "Wie oft gehst du pro Woche spazieren?"
+    ],
+    [
+      "Welchen Sport schaust du gern im Fernsehen?",
+      "Welchen Sport würdest du gern live sehen?"
+    ],
+    [
+      "Welche Sportart würdest du ausprobieren?",
+      "Bei welcher Sportart würdest du dich blamieren?"
+    ],
+    [
+      "Was motiviert dich beim Training?",
+      "Was hilft dir beim Durchhalten auf dem letzten Kilometer?"
+    ],
+    [
+      "Welche Übung überspringst du gern?",
+      "Welche Übung sieht einfacher aus als sie ist?"
+    ],
+    [
+      "Wie viele Liegestütze schaffst du am Stück?",
+      "Wie viele Liegestütze wären für dich eine Mutprobe?"
+    ],
+    [
+      "Auf welcher Position würdest du Fußball spielen?",
+      "Welche Fußballposition braucht die besten Nerven?"
+    ],
+    [
+      "Welchen Sport kann man im Garten spielen?",
+      "Welche Sportart passt zu einem Strandurlaub?"
+    ],
+    [
+      "Was rufst du beim Torjubel?",
+      "Was schreist du in einer Achterbahn?"
+    ],
+    [
+      "Welche Farbe hätte dein Trikot?",
+      "Welche Farbe passt zu einem Meisterteam?"
+    ],
+    [
+      "Was packst du zuerst in die Sporttasche?",
+      "Was vergisst man oft in der Umkleide?"
+    ],
+    [
+      "Welche Sportart hat die coolsten Outfits?",
+      "Wo ist die Ausrüstung besonders teuer?"
+    ],
+    [
+      "Wie viele Kilometer würdest du joggen?",
+      "Wie viele Kilometer würdest du zur Arbeit laufen?"
+    ],
+    [
+      "Was machst du nach dem Training?",
+      "Wie entspannst du dich nach einem Wettkampf?"
+    ],
+    [
+      "Welchen Sportler würdest du gerne treffen?",
+      "Welcher Sportler wäre ein guter Trainer?"
+    ],
+    [
+      "Welches Land würdest du bei einem Turnier anfeuern?",
+      "Welches Land wäre ein schwieriger Gegner?"
+    ],
+    [
+      "Welchen Sport macht man am besten zu zweit?",
+      "Welche Sportart würdest du beim Date ausprobieren?"
+    ],
+    [
+      "Was ist vor einem Spiel tabu?",
+      "Was macht einen Trainer wütend?"
+    ],
+    [
+      "Welche Sportart solltest du öfter machen?",
+      "Was würdest du im Fitnessurlaub buchen?"
+    ],
+    [
+      "Wie viele Minuten wärmst du dich auf?",
+      "Wie viele Minuten schaffst du auf dem Laufband?"
+    ],
+    [
+      "Welcher Sport passt zu einem Regentag?",
+      "Welche Sportart braucht eine Halle?"
+    ],
+    [
+      "Was wäre dein Spitzname im Team?",
+      "Wie würde ein Kommentator dich nennen?"
+    ],
+    [
+      "Welches Tier wäre euer Maskottchen?",
+      "Welches Tier wäre ein guter Torwart?"
+    ],
+    [
+      "Wo würdest du morgens laufen gehen?",
+      "Wo trainierst du lieber als im Fitnessstudio?"
+    ],
+    [
+      "Womit feierst du einen Sieg?",
+      "Was gönnst du dir nach einem Marathon?"
+    ],
+    [
+      "Was fällt dir beim Schwimmen schwer?",
+      "Was sollte man im Schwimmkurs zuerst üben?"
+    ],
+    [
+      "Welche Disziplin würdest du bei Olympia wählen?",
+      "Welche olympische Disziplin bewunderst du am meisten?"
+    ],
+    [
+      "Welchen Wintersport findest du spannend?",
+      "Welchen Wintersport würdest du nur mit Helm machen?"
+    ],
+    [
+      "Wie viele Minuten dauert dein ideales Training?",
+      "Wie viele Minuten verbringst du bei gutem Wetter auf dem Rad?"
+    ],
+    [
+      "Was sollte es am Stadionkiosk geben?",
+      "Was gehört zu einem Fußballabend?"
+    ],
+    [
+      "In welchem Sport zählt Präzision besonders?",
+      "Bei welchem Sport brauchst du Geduld?"
+    ],
+    [
+      "Welcher Sport sieht elegant aus?",
+      "Welcher Sport ist anstrengender als er aussieht?"
+    ],
+    [
+      "Woran erkennt man einen fairen Gegner?",
+      "Woran erkennt man einen guten Kapitän?"
+    ],
+    [
+      "Was würdest du nach einer Niederlage sagen?",
+      "Was sagst du einem enttäuschten Mitspieler?"
+    ],
+    [
+      "Was hängt in deiner Traum-Sporthalle?",
+      "Was sollte in einem Fitnessraum zuhause stehen?"
+    ],
+    [
+      "Welche Sportart hat die lautesten Fans?",
+      "Wo erwartest du die spannendste Schlussminute?"
+    ],
+    [
+      "Wie viele Tore fallen im perfekten Fußballspiel?",
+      "Wie viele Tore erwartest du bei einem Derby?"
+    ],
+    [
+      "Welche Sportart würdest du Kindern beibringen?",
+      "Welcher Sport schult die Balance?"
+    ],
+    [
+      "Was ist dein Ziel für die nächste Saison?",
+      "Wofür würdest du einen Trainingsplan schreiben?"
+    ],
+    [
+      "Wobei verletzt man am ehesten seinen Stolz?",
+      "Welche Übung würdest du ungern vor Publikum machen?"
+    ]
+  ],
+  "Beziehungen": [
+    [
+      "Wohin geht ein perfektes erstes Date?",
+      "Wo triffst du am liebsten alte Freunde?"
+    ],
+    [
+      "Was ist dir bei Freunden wichtig?",
+      "Was schätzt du an deinem Lieblingsmenschen?"
+    ],
+    [
+      "Was verschenkst du zum Jahrestag?",
+      "Was wäre eine gute Entschuldigung als Geschenk?"
+    ],
+    [
+      "Wie viele Minuten wartest du auf ein Date?",
+      "Wie viele Minuten kommst du schlimmstenfalls zu spät?"
+    ],
+    [
+      "Was ist ein schlechtes Gesprächsthema beim Date?",
+      "Worüber wird bei Familienfeiern gestritten?"
+    ],
+    [
+      "Welches Emoji verschickst du beim Flirten?",
+      "Welches Emoji schickst du aus Verlegenheit?"
+    ],
+    [
+      "Was könnte einen Abend zu zweit ruinieren?",
+      "Worüber ärgern sich Mitbewohner?"
+    ],
+    [
+      "Wie nennst du deinen Lieblingsmenschen?",
+      "Welchen Kosenamen findest du peinlich?"
+    ],
+    [
+      "Was teilst du nur mit engen Freunden?",
+      "Was würdest du beim ersten Date verschweigen?"
+    ],
+    [
+      "Welches gemeinsame Hobby wäre ideal?",
+      "Was macht zu zweit mehr Spaß als allein?"
+    ],
+    [
+      "Wo lernt man interessante Menschen kennen?",
+      "Wo würdest du jemanden ansprechen?"
+    ],
+    [
+      "Was macht dich nervös beim Kennenlernen?",
+      "Was kann einen Flirt schlagartig beenden?"
+    ],
+    [
+      "Wie viele Nachrichten schickst du einem guten Freund pro Tag?",
+      "Wie viele Nachrichten erwartest du pro Tag in einer Beziehung?"
+    ],
+    [
+      "Was wäre ein romantisches Frühstück?",
+      "Was machst du einem kranken Freund zum Frühstück?"
+    ],
+    [
+      "Welches Kompliment hörst du gern?",
+      "Was sagst du zu jemandem mit neuem Outfit?"
+    ],
+    [
+      "Welche Blume würdest du verschenken?",
+      "Welche Blume wäre schön bei einer Hochzeit?"
+    ],
+    [
+      "Welche Eigenschaft macht Menschen attraktiv?",
+      "Welche Eigenschaft wünschst du dir selbst?"
+    ],
+    [
+      "Was würdest du für deinen besten Freund organisieren?",
+      "Was wäre eine schöne Geburtstagsüberraschung?"
+    ],
+    [
+      "Was ist dein typischer erster Satz im Chat?",
+      "Wie meldest du dich nach langer Funkstille?"
+    ],
+    [
+      "Worüber kannst du mit Freunden stundenlang reden?",
+      "Worüber redest du auf einer langen Autofahrt?"
+    ],
+    [
+      "Was würdest du nie gemeinsam kaufen?",
+      "Wofür streiten sich Paare beim Umzug?"
+    ],
+    [
+      "Welcher Filmtyp passt zum Kuscheln?",
+      "Welches Filmgenre würdest du beim ersten Date schauen?"
+    ],
+    [
+      "Wie viele Personen würdest du zu einer kleinen Hochzeit einladen?",
+      "Wie viele Personen passen auf deine ideale Geburtstagsparty?"
+    ],
+    [
+      "Was ist ein Zeichen von Vertrauen?",
+      "Woran erkennst du eine enge Freundschaft?"
+    ],
+    [
+      "Womit kann man dich überraschen?",
+      "Was lässt dich einen Streit schnell vergessen?"
+    ],
+    [
+      "Wo würdest du einen Antrag machen?",
+      "Wo würdest du ein romantisches Foto aufnehmen?"
+    ],
+    [
+      "Was würdest du einem Freund niemals leihen?",
+      "Was sollte jeder in einer WG selbst besitzen?"
+    ],
+    [
+      "Wie zeigst du jemandem, dass du ihn vermisst?",
+      "Was tust du, wenn ein Freund traurig ist?"
+    ],
+    [
+      "Was ist das Schönste an einer Fernbeziehung?",
+      "Worauf freut man sich nach langer Trennung?"
+    ],
+    [
+      "Welche Kleinigkeit merkst du dir bei anderen?",
+      "Was fällt dir beim Kennenlernen zuerst auf?"
+    ]
+  ],
+  "Persönliche Meinungen": [
+    [
+      "Welchen Prominenten würdest du gerne treffen?",
+      "Welchen Prominenten findest du überbewertet?"
+    ],
+    [
+      "Welches Tier findest du süß?",
+      "Vor welchem Tier hast du Angst?"
+    ],
+    [
+      "Welche Erfindung erleichtert dein Leben?",
+      "Welche Erfindung macht uns bequem?"
+    ],
+    [
+      "Welche Mode sollte zurückkommen?",
+      "Welche Mode würdest du nur auf einer Mottoparty tragen?"
+    ],
+    [
+      "Welcher Beruf verdient mehr Anerkennung?",
+      "Welchen Beruf könntest du selbst nie ausüben?"
+    ],
+    [
+      "Was ist für dich purer Luxus?",
+      "Was würdest du dir mit mehr Geld gönnen?"
+    ],
+    [
+      "Welche Farbe passt zu dir?",
+      "Welche Farbe würdest du in deiner Wohnung benutzen?"
+    ],
+    [
+      "Was ist deine größte Stärke?",
+      "Wofür loben dich andere?"
+    ],
+    [
+      "Welche Angewohnheit nervt dich an anderen?",
+      "Welche Angewohnheit möchtest du loswerden?"
+    ],
+    [
+      "Welchen Feiertag magst du am liebsten?",
+      "Welcher Feiertag ist dir zu kommerziell?"
+    ],
+    [
+      "Welches Hobby wird unterschätzt?",
+      "Welches Hobby wirkt von außen langweilig?"
+    ],
+    [
+      "Was sollte kostenlos sein?",
+      "Was ist in deiner Stadt zu teuer?"
+    ],
+    [
+      "Welche Jahreszeit macht dich glücklich?",
+      "In welcher Jahreszeit bist du besonders produktiv?"
+    ],
+    [
+      "Welches Geräusch beruhigt dich?",
+      "Welches Geräusch möchtest du zum Einschlafen hören?"
+    ],
+    [
+      "Welches Talent hättest du gerne?",
+      "Womit könnte man dich auf einer Bühne beeindrucken?"
+    ],
+    [
+      "Welche App würdest du vermissen?",
+      "Welche App benutzt du widerwillig?"
+    ],
+    [
+      "Was macht einen guten Film aus?",
+      "Was rettet eine mittelmäßige Serie?"
+    ],
+    [
+      "Welche Musikrichtung hörst du gern?",
+      "Welche Musikrichtung passt zu einer langen Fahrt?"
+    ],
+    [
+      "Welche Süßigkeit ist überbewertet?",
+      "Welche Süßigkeit verbindest du mit Geburtstagen?"
+    ],
+    [
+      "Was macht jemanden cool?",
+      "Was lässt Menschen selbstbewusst wirken?"
+    ],
+    [
+      "Welches Tier passt zu deiner Persönlichkeit?",
+      "Welches Tier hättest du gerne als Wappentier?"
+    ],
+    [
+      "Was würdest du an deiner Stadt verbessern?",
+      "Worüber beschweren sich deine Nachbarn?"
+    ],
+    [
+      "Welches Buch würdest du weiterempfehlen?",
+      "Welches Buch ist dir aus der Schule im Kopf geblieben?"
+    ],
+    [
+      "Welche Sprache klingt schön?",
+      "Welche Sprache wirkt auf dich besonders dramatisch?"
+    ],
+    [
+      "Was macht ein Zuhause gemütlich?",
+      "Was braucht dein perfektes Hotelzimmer?"
+    ],
+    [
+      "Welcher Trend geht dir auf die Nerven?",
+      "Welchen Trend verstehst du bis heute kaum?"
+    ],
+    [
+      "Was ist ein Zeichen von Reife?",
+      "Was würdest du deinem jüngeren Ich beibringen?"
+    ],
+    [
+      "Welche Kleinigkeit macht einen guten Gastgeber aus?",
+      "Was wünschst du dir als Gast?"
+    ],
+    [
+      "Was hättest du gerne früher gelernt?",
+      "Was möchtest du dieses Jahr noch lernen?"
+    ],
+    [
+      "Was würdest du im Museum ausstellen?",
+      "Was soll die nächste Generation über uns wissen?"
+    ]
+  ],
+  "Lustige Situationen": [
+    [
+      "Was sagst du, wenn du im falschen Auto sitzt?",
+      "Was sagst du, wenn du ins falsche Meeting platzt?"
+    ],
+    [
+      "Was versteckst du bei spontanem Besuch?",
+      "Was darf im Hintergrund eines Videoanrufs keiner sehen?"
+    ],
+    [
+      "Was wäre ein peinlicher Klingelton?",
+      "Welches Geräusch würde eine Rede unterbrechen?"
+    ],
+    [
+      "Was würdest du im Schlaf murmeln?",
+      "Was rufst du beim Aufwachen aus einem Albtraum?"
+    ],
+    [
+      "Welches Tier wäre ein chaotischer Chef?",
+      "Welches Tier würde eine Hochzeit sprengen?"
+    ],
+    [
+      "Was würdest du einem sprechenden Kühlschrank sagen?",
+      "Was sagst du dem Pizzaboten nach Mitternacht?"
+    ],
+    [
+      "Was wäre ein skurriler Name für eine Katze?",
+      "Wie würdest du einen Staubsaugerroboter nennen?"
+    ],
+    [
+      "Was ziehst du zum Müllrausbringen im Schnee an?",
+      "Was trägst du bei einem Feueralarm im Hotel?"
+    ],
+    [
+      "Was würdest du im Fahrstuhl singen?",
+      "Was würdest du bei Karaoke ohne Text versuchen?"
+    ],
+    [
+      "Was würde dein Hund über dich verraten?",
+      "Worüber würde sich dein Sofa beschweren?"
+    ],
+    [
+      "Welcher Gegenstand wäre ein schlechter Hut?",
+      "Was würdest du als improvisierten Regenschirm benutzen?"
+    ],
+    [
+      "Was tust du beim Winken an die falsche Person?",
+      "Was machst du nach einem Stolperer vor Publikum?"
+    ],
+    [
+      "Was wäre eine absurde Ausrede beim Zuspätkommen?",
+      "Was wäre eine gute Ausrede für eine verpasste Party?"
+    ],
+    [
+      "Was würdest du aus Versehen in den Kühlschrank legen?",
+      "Was hast du beim Telefonieren schon gesucht?"
+    ],
+    [
+      "Wie heißt deine Band aus Küchenutensilien?",
+      "Wie würdest du ein verrücktes Restaurant nennen?"
+    ],
+    [
+      "Was fliegt bei einer wilden Party zuerst durch die Luft?",
+      "Was würde ein Affe aus deiner Wohnung stehlen?"
+    ],
+    [
+      "Was könnte ein Papagei über dich ausplaudern?",
+      "Welchen Satz sagst du beim Zocken zu oft?"
+    ],
+    [
+      "Was bringst du zu einer Party mit falschem Motto mit?",
+      "Was würdest du zu einer Zeitreise-Party mitnehmen?"
+    ],
+    [
+      "Wo würdest du eine riesige Gummiente lagern?",
+      "Wo versteckst du ein Geschenk in Kühlschrankgröße?"
+    ],
+    [
+      "Was macht ein Vampir im Supermarkt?",
+      "Was macht ein Zombie auf einem Date?"
+    ],
+    [
+      "Welche Bewegung wird dein neuer Tanzschritt?",
+      "Welche Bewegung machst du beim Ausrutschen?"
+    ],
+    [
+      "Was wäre ein überraschender Fund im Brot?",
+      "Was könnte aus einem Zauberhut fallen?"
+    ],
+    [
+      "Was schreibst du an die falsche Chatgruppe?",
+      "Was wäre eine peinliche automatische Antwort?"
+    ],
+    [
+      "Welches Tier sollte den Wetterbericht moderieren?",
+      "Welches Tier wäre der lustigste Nachrichtensprecher?"
+    ],
+    [
+      "Was würdest du auf einer einsamen Bühne tun?",
+      "Wie lenkst du eine Menschenmenge ab?"
+    ],
+    [
+      "Was wäre dein Spruch als mieser Zauberer?",
+      "Was sagst du nach einem misslungenen Kochversuch?"
+    ],
+    [
+      "Was wäre ein schlechter Name für ein Boot?",
+      "Wie würdest du eine riesige Badewanne taufen?"
+    ],
+    [
+      "Was wäre ein peinliches Motiv auf deinem Shirt?",
+      "Was wäre ein lustiges Motiv für ein Familienfoto?"
+    ],
+    [
+      "Was verteilst du bei einer Parade für Faule?",
+      "Was sollte es bei einer Pyjamaparty gratis geben?"
+    ],
+    [
+      "Was bestellt ein Alien beim Bäcker?",
+      "Was würdest du im Halbschlaf am Drive-in bestellen?"
+    ]
+  ],
+  "Hypothetische Fragen": [
+    [
+      "Welche Superkraft würdest du für einen Tag wählen?",
+      "Welche Superkraft wäre bei der Arbeit praktisch?"
+    ],
+    [
+      "Wo würdest du als unsichtbarer Mensch hingehen?",
+      "Wo würdest du gerne hinter die Kulissen schauen?"
+    ],
+    [
+      "Welchen Gegenstand nimmst du mit ins Mittelalter?",
+      "Was würdest du einem Zeitreisenden zeigen?"
+    ],
+    [
+      "Was kaufst du mit einer Million Euro zuerst?",
+      "Was würdest du einem Lottogewinner empfehlen?"
+    ],
+    [
+      "Welches Tier wärst du für einen Tag?",
+      "Mit welchem Tier würdest du gerne sprechen?"
+    ],
+    [
+      "Welchen Planeten würdest du erkunden?",
+      "Auf welchem Planeten würdest du eine Basis bauen?"
+    ],
+    [
+      "Welche Person aus der Geschichte würdest du treffen?",
+      "Mit welcher historischen Person würdest du essen gehen?"
+    ],
+    [
+      "Was würdest du mit einer Stunde mehr am Tag tun?",
+      "Was würdest du bei einer Vier-Tage-Woche häufiger machen?"
+    ],
+    [
+      "Was wäre dein erstes Gesetz als König?",
+      "Welche Regel sollte weltweit gelten?"
+    ],
+    [
+      "Was würdest du auf eine Raumstation mitnehmen?",
+      "Was würdest du in einer Zeitkapsel vergraben?"
+    ],
+    [
+      "Welche Fähigkeit soll dein Klon haben?",
+      "Welche Fähigkeit würdest du über Nacht lernen wollen?"
+    ],
+    [
+      "Wo würdest du ein Portal platzieren?",
+      "Wohin würdest du dich jeden Morgen teleportieren?"
+    ],
+    [
+      "Was würdest du als Geist zuerst tun?",
+      "Was würdest du tun, wenn Zeit stillsteht?"
+    ],
+    [
+      "Welches Gebäude würdest du kaufen?",
+      "In welchem Gebäude würdest du eine Nacht verbringen?"
+    ],
+    [
+      "Wen würdest du auf eine einsame Insel mitnehmen?",
+      "Wen rufst du in einer Krise zuerst an?"
+    ],
+    [
+      "Was wäre der Name deines Königreichs?",
+      "Wie würdest du eine neue Insel nennen?"
+    ],
+    [
+      "Was würdest du abschaffen, wenn du Bürgermeister wärst?",
+      "Was würdest du aus der Innenstadt verbannen?"
+    ],
+    [
+      "Wie viele Jahre würdest du in die Zukunft reisen?",
+      "Wie viele Jahre möchtest du zurückreisen?"
+    ],
+    [
+      "Welche Sache sollte dein Roboter erledigen?",
+      "Welche Aufgabe würdest du an deinen Doppelgänger abgeben?"
+    ],
+    [
+      "Was würdest du mit einem fliegenden Auto besuchen?",
+      "Welches Ziel würdest du für eine Ballonfahrt wählen?"
+    ],
+    [
+      "Wie würdest du eine neue Farbe nennen?",
+      "Wie heißt dein erfundener Zaubertrank?"
+    ],
+    [
+      "Was wäre deine erste Frage an ein Alien?",
+      "Was fragst du dein zukünftiges Ich?"
+    ],
+    [
+      "Welche Erinnerung würdest du noch einmal erleben?",
+      "Welchen Moment würdest du gerne filmen?"
+    ],
+    [
+      "Was würdest du aus Gold herstellen?",
+      "Was würdest du als riesige Statue bauen lassen?"
+    ],
+    [
+      "Womit würdest du einen Drachen zähmen?",
+      "Was würdest du einem sprechenden Wolf anbieten?"
+    ],
+    [
+      "Wo würdest du einen Freizeitpark bauen?",
+      "Wo würdest du deine eigene Stadt gründen?"
+    ],
+    [
+      "Welches Wetter würdest du für immer wählen?",
+      "Welches Wetter hättest du an deinem Geburtstag gern?"
+    ],
+    [
+      "Wie würdest du einen geheimen Club nennen?",
+      "Wie heißt deine Organisation als Superschurke?"
+    ],
+    [
+      "Was würdest du als Miniaturmensch erkunden?",
+      "Wo würdest du dich als Maus verstecken?"
+    ],
+    [
+      "Was wünschst du dir von einer Fee?",
+      "Was wäre dein Preis für eine Weltrettung?"
+    ]
+  ]
+}

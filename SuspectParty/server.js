@@ -1,5 +1,5 @@
 import { migrate, earn, milestones } from "./rules.js";
-import { spawn, queueJump, step, seats, editPlan } from "./motion.js";
+import { stations, spawn, queueJump, step, seats, editPlan } from "./motion.js";
 import { createServer } from "node:http";
 import { execFile } from "node:child_process";
 import { randomBytes, randomInt } from "node:crypto";
@@ -72,6 +72,7 @@ for (const path of [
   "expansion.js",
   "world.js",
   "motion.js",
+  "atelier.js",
   "paw.wav",
   "mansion.js",
   "noir.js",
@@ -107,6 +108,8 @@ files.set(
         .join(""),
   ),
 );
+const questions = JSON.parse(readFileSync("questions.json", "utf8"));
+const topics = Object.keys(questions);
 const tiles = new Map();
 for (const [id, png] of Object.entries(
   JSON.parse(readFileSync("previews.json", "utf8")),
@@ -327,7 +330,8 @@ const norm = (v) =>
     .replace(/[^\p{L}]/gu, "");
 const talks = (r, p) =>
   !p.out &&
-  (r.phase === "lobby" ||
+  ((r.phase === "last" && r.removed === p.id) ||
+    r.phase === "lobby" ||
     r.phase === "discuss" ||
     (r.phase === "hint" && current(r) === p.id));
 function state(r) {
@@ -343,6 +347,10 @@ function state(r) {
   for (const p of connected(r)) {
     const priv = !["lobby", "arrival", "intro"].includes(r.phase);
     const impostor = p.id === r.impostor;
+    const asking = r.phase === "answer";
+    const double = r.mode === "double";
+    const identify = priv && (!asking || r.known);
+    const published = double && r.pair && priv && !asking;
     const blocked = (q) =>
       p.s.profile.blocked.includes(q.id) || q.s?.profile.blocked.includes(p.id);
     const message = {
@@ -355,11 +363,26 @@ function state(r) {
       now: Date.now(),
       since: r.since,
       until: r.until,
+      mode: r.mode,
+      known: r.known,
+      topicQ: r.topicQ,
+      lastWords: r.lastWords,
+      showTools: r.showTools,
+      chaos: r.chaos,
+      ...(r.phase === "lobby" ? { topics, customCount: r.custom.length } : {}),
+      ...(asking && !p.out
+        ? { question: r.pair[+impostor], submitted: !!p.answer }
+        : {}),
+      ...(published ? { publicQuestion: r.pair[0] } : {}),
+      history: r.history,
+      ...(["last", "verdict"].includes(r.phase)
+        ? { performer: r.performer, removed: r.removed, farewell: r.farewell }
+        : {}),
       topic: r.topic,
       public: r.public,
       category: priv ? r.category : null,
-      role: priv ? (impostor ? "Impostor" : "Zivilist") : null,
-      ...(priv && !impostor ? { word: r.word } : {}),
+      role: identify ? (impostor ? "Impostor" : "Zivilist") : null,
+      ...(priv && !double && !impostor ? { word: r.word } : {}),
       turn: r.phase === "hint" ? current(r) : null,
       clues: r.clues,
       chat: r.chat.filter((line) => !p.s.profile.blocked.includes(line[2])),
@@ -377,6 +400,9 @@ function state(r) {
         out: q.out,
         voted: q.vote != null,
         gesture: q.gesture,
+        ...(r.phase === "lobby"
+          ? { drawn: q.drawn, action: q.action, score: q.score }
+          : {}),
         reaction: q.reaction,
       })),
       ...(shown ? { votes: r.ballots } : {}),
@@ -393,7 +419,7 @@ function state(r) {
             winner: r.winner,
             reward: p.reward,
             gained: p.gained,
-            solution: r.word,
+            solution: double ? r.pair?.[1] || "–" : r.word,
             prizes: p.prizes,
             unlocks: p.unlocks,
             labels: p.labels,
@@ -414,6 +440,7 @@ function lobby(r) {
   r.players = connected(r);
   Object.assign(r, {
     clues: [],
+    history: [],
     round: 0,
     order: [],
     word: null,
@@ -462,6 +489,8 @@ function start(r) {
       labels: [],
       prizes: [],
       unlocks: [],
+      drawn: false,
+      action: null,
       reaction: null,
       gesture: null,
     });
@@ -469,6 +498,8 @@ function start(r) {
     category,
     word,
     impostor: r.players[randomInt(r.players.length)].id,
+    history: [],
+    pair: null,
     round: 1,
     chat: [],
     clues: [],
@@ -488,7 +519,43 @@ function newRound(r) {
   for (const p of r.players) p.reaction = null;
   r.removed = null;
   for (const p of r.players) p.vote = null;
-  phase(r, "hint", 20000);
+  r.farewell = "";
+  r.performer = null;
+  if (r.mode === "double") {
+    const pool =
+      r.topicQ === "Eigene"
+        ? r.custom
+        : r.topicQ === "Alle"
+          ? Object.values(questions).flat()
+          : questions[r.topicQ];
+    const key = "double/" + r.topicQ;
+    let bag = r.bags.get(key);
+    if (!bag?.length) {
+      bag = shuffle(pool);
+      if (bag.length > 1 && bag.at(-1) === r.last.get(key))
+        bag.unshift(bag.pop());
+      r.bags.set(key, bag);
+    }
+    const pair = bag.pop();
+    r.last.set(key, pair);
+    r.pair = randomInt(2) ? [pair[1], pair[0]] : pair;
+    r.category =
+      r.topicQ === "Alle"
+        ? topics.find((k) => questions[k].includes(pair))
+        : r.topicQ;
+    for (const p of r.players) p.answer = null;
+    return phase(r, "answer", r.chaos ? 13000 : 30000);
+  }
+  phase(r, "hint", r.chaos ? 10000 : 20000);
+}
+function answers(r) {
+  r.clues = active(r).map((p) => ({ id: p.id, text: p.answer }));
+  phase(r, "discuss", r.chaos ? 16000 : 35000);
+}
+function verdict(r) {
+  const target = r.players.find((q) => q.id === r.removed);
+  if (target) target.out = true;
+  phase(r, "verdict", target ? (r.performer ? 5600 : 3900) : 2300);
 }
 function clue(r, text) {
   const p = r.players.find((q) => q.id === current(r));
@@ -509,7 +576,7 @@ function clue(r, text) {
     !active(r).some((q) => q.id === current(r))
   );
   if (r.step === r.order.length) phase(r, "discuss", 30000);
-  else phase(r, "hint", 20000);
+  else phase(r, "hint", r.chaos ? 10000 : 20000);
 }
 function reveal(r) {
   const alive = active(r);
@@ -559,6 +626,11 @@ function checkWin(r) {
     const a = p.s?.profile || lookup(p.id);
     const spy = p.id === r.impostor,
       win = spy === (won === "Impostor");
+    if (r.mode === "double") {
+      const extra = (a.stats.double ??= { games: 0, wins: 0 });
+      extra.games++;
+      extra.wins += +win;
+    }
     const stat = (a.stats[0] ??= { games: 0, wins: 0 });
     stat.games++;
     stat.wins += +win;
@@ -575,7 +647,10 @@ function advance(r) {
       return phase(r, "end");
     case "arrival":
       return phase(r, "intro", introLength(r.players.length));
+    case "answer":
+      return answers(r);
     case "intro":
+      if (r.mode === "double") return newRound(r);
       return phase(r, "role", 7000);
     case "role":
       return newRound(r);
@@ -586,11 +661,24 @@ function advance(r) {
     case "vote":
       return reveal(r);
     case "reveal": {
-      const target = r.players.find((q) => q.id === r.removed);
-      if (target) target.out = true;
-      phase(r, "verdict", target ? 3900 : 2300);
-      return;
+      r.history.push({
+        round: r.round,
+        question: r.mode === "double" ? r.pair[0] : null,
+        clues: r.clues,
+        votes: r.ballots,
+        reason: r.reason,
+        removed: r.removed,
+      });
+      const actors = active(r).filter(
+        (p) => p.s && p.id !== r.removed && p.gear[10],
+      );
+      if (r.showTools && r.removed && actors.length)
+        r.performer = actors[randomInt(actors.length)].id;
+      if (r.lastWords && r.removed) return phase(r, "last", 6000);
+      return verdict(r);
     }
+    case "last":
+      return verdict(r);
     case "verdict":
       if (checkWin(r)) return;
       r.round++;
@@ -608,12 +696,14 @@ function depart(r, p) {
     p.out = true;
     // The sealed result must survive departures during the reveal.
     // Resolve both the departure and the vote at the end of the animation.
-    if (["reveal", "verdict"].includes(r.phase)) return state(r);
+    if (["reveal", "last", "verdict"].includes(r.phase)) return state(r);
     if (r.phase !== "verdict") {
       r.removed = p.id;
       r.reason = "left";
     }
     if (checkWin(r)) return;
+    if (r.phase === "answer" && active(r).every((q) => q.answer))
+      return answers(r);
     if (r.phase === "hint" && current(r) === p.id) return clue(r, null);
     if (r.phase === "vote" && active(r).every((q) => q.vote != null))
       return reveal(r);
@@ -802,6 +892,13 @@ function action(s, m) {
         players: [],
         public: !!m.public,
         topic: "Alle",
+        mode: "classic",
+        topicQ: "Alle",
+        custom: [],
+        known: false,
+        lastWords: false,
+        showTools: true,
+        chaos: false,
         seq: 0,
         bags: new Map(),
         last: new Map(),
@@ -811,6 +908,95 @@ function action(s, m) {
       join(s, r);
     }
     return;
+  }
+  if (r.phase === "lobby" && k === "setup" && p.id === r.host) {
+    const first = clean(m.first, 130),
+      second = clean(m.second, 130);
+    if (first || second) {
+      if (
+        !first ||
+        !second ||
+        first.toLocaleLowerCase() === second.toLocaleLowerCase() ||
+        r.custom.length >= 50
+      )
+        return error(s, "Zwei verschiedene Fragen eingeben · maximal 50 Paare");
+      r.custom.push([first, second]);
+      r.bags.delete("double/Eigene");
+    }
+    r.mode = m.mode === "double" ? "double" : "classic";
+    r.topicQ = first
+      ? "Eigene"
+      : topics.includes(m.topic) || (m.topic === "Eigene" && r.custom.length)
+        ? m.topic
+        : "Alle";
+    r.known = m.known === true;
+    r.lastWords = m.lastWords === true;
+    r.showTools = m.showTools !== false;
+    r.chaos = m.chaos === true;
+    return state(r);
+  }
+  if (k === "prop" && r.phase === "lobby" && Date.now() > (p.nextProp || 0)) {
+    if (!p.gear[10] || !["draw", "inspect", "use"].includes(m.kind)) return;
+    const now = Date.now();
+    p.nextProp = now + (m.kind === "use" ? 950 : 450);
+    p.drawn = m.kind === "draw" ? !p.drawn : true;
+    const b = p.pos;
+    let target = null;
+    if (m.kind === "use") {
+      target = stations.findIndex(
+        ([x, z]) => Math.hypot(x - b.x, z - b.z) < 4.4,
+      );
+      if (target >= 0) {
+        const [x, z] = stations[target],
+          angle = Math.atan2(x - b.x, z - b.z);
+        const points = Math.round(
+          10 *
+            Math.max(
+              0,
+              1 -
+                Math.abs(
+                  Math.atan2(Math.sin(angle - b.a), Math.cos(angle - b.a)),
+                ) /
+                  0.62,
+            ),
+        );
+        p.score = (p.score || 0) + points;
+        p.action = {
+          at: now,
+          kind: m.kind,
+          target,
+          points,
+          start: { x: b.x, z: b.z },
+        };
+        return state(r);
+      }
+    }
+    p.action = { at: now, kind: m.kind };
+    return state(r);
+  }
+  if (
+    k === "answer" &&
+    r.phase === "answer" &&
+    !p.out &&
+    m.seq === r.seq &&
+    !p.answer &&
+    Date.now() < r.until
+  ) {
+    const text = clean(m.text, 80);
+    if (!text) return error(s, "Bitte eine Antwort eingeben");
+    p.answer = text;
+    if (active(r).every((q) => q.answer)) return answers(r);
+    return state(r);
+  }
+  if (
+    k === "farewell" &&
+    r.phase === "last" &&
+    r.removed === p.id &&
+    !r.farewell &&
+    m.seq === r.seq
+  ) {
+    r.farewell = clean(m.text, 90);
+    return state(r);
   }
   if (
     k === "gesture" &&
@@ -827,12 +1013,11 @@ function action(s, m) {
   if (
     k === "react" &&
     r.phase === "discuss" &&
-    !p.out &&
     Number.isInteger(m.index) &&
     reactions[m.index] &&
     Date.now() - (p.reaction?.at || 0) > 4000
   ) {
-    p.reaction = { icon: reactions[m.index], at: Date.now() };
+    p.reaction = { icon: p.out ? "👻" : reactions[m.index], at: Date.now() };
     return state(r);
   }
   if (r.phase === "lobby" && k === "walk") {
@@ -952,7 +1137,12 @@ function action(s, m) {
   if (k === "chat" && r.phase === "discuss" && Date.now() > (p.lastChat || 0)) {
     const text = clean(m.text, 150);
     // Never let an impostor probe the answer by testing word-filter errors.
-    if (!text || (p.id !== r.impostor && norm(text).includes(norm(r.word))))
+    if (
+      !text ||
+      (r.mode !== "double" &&
+        p.id !== r.impostor &&
+        norm(text).includes(norm(r.word)))
+    )
       return error(s, "Bitte anders formulieren.");
     p.lastChat = Date.now() + 450;
     r.chat.push([p.name, text, p.id]);

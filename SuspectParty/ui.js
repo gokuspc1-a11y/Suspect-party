@@ -369,6 +369,15 @@ function stats() {
       row("Erfahrung", profile.xp + " XP") +
       row("Partien", stat.games || 0) +
       row("Siege", stat.wins || 0) +
+      (profile.stats.double
+        ? row(
+            "Double Question",
+            profile.stats.double.wins +
+              " / " +
+              profile.stats.double.games +
+              " gewonnen",
+          )
+        : "") +
       '<button data-v="titles">Titel auswählen</button>' +
       btn("edit", "Spind"),
   );
@@ -385,9 +394,89 @@ function play() {
 function create() {
   panel(
     "Lobby erstellen",
-    '<label class="toggle">Öffentlich sichtbar<input id="access" type="checkbox"></label><small>3–12 Spieler · Ein Impostor · Ein geheimes Wort</small>' +
+    '<label class="toggle">Öffentlich sichtbar<input id="access" type="checkbox"></label><small>3–12 Spieler · Modus und Regeln wählst du in der Lobby.</small>' +
       btn("new", "Lobby öffnen", "primary"),
   );
+}
+function settingsForRound() {
+  const r = room;
+  const topics = ["Alle", ...r.topics, ...(r.customCount ? ["Eigene"] : [])];
+  const toggle = (id, title, checked) =>
+    `<label class="toggle"><span>${title}</span><input type="checkbox" id="${id}" ${checked ? "checked" : ""}></label>`;
+  panel(
+    "Spielregeln",
+    `<div id="rules6">
+ <div class="pair"><button data-mode="classic">♠ Impostor</button><button data-mode="double">♢ Double Question</button></div>
+ <div id="questionRules">
+ <p>Alle antworten gleichzeitig. Eine Person bekommt eine andere Frage.</p>
+ <label>Thema ${select("qTheme", topics, topics.indexOf(r.topicQ))}</label>
+ ${toggle("qKnown", "Rolle sofort erfahren", r.known)}
+ <details><summary>Eigenes Paar hinzufügen (${r.customCount}/50)</summary>
+ <p>Die Seiten wechseln zufällig. Beide Fragen brauchen denselben Antworttyp.</p>
+ <input id="qFirst" placeholder="Erste Frage" maxlength="130"><input id="qSecond" placeholder="Zweite Frage" maxlength="130"></details>
+ </div>
+ ${toggle("qFinal", "Requisiten im Finale", r.showTools)}
+ ${toggle("qLast", "Letzte Worte · 6 Sekunden", r.lastWords)}
+ ${toggle("qChaos", "Chaos · kurze Antwortzeit", r.chaos)}
+ <button class="primary" data-a="saveRules">Übernehmen</button></div>`,
+    "rules6",
+  );
+  const choose = (mode) => {
+    $("questionRules").hidden = mode !== "double";
+    for (const button of document.querySelectorAll("[data-mode]")) {
+      button.setAttribute("aria-pressed", button.dataset.mode === mode);
+      button.onclick = () => choose(button.dataset.mode);
+    }
+  };
+  choose(r.mode);
+}
+function boardView() {
+  const r = room,
+    rounds = [...(r.history || [])];
+  if (!rounds.some((v) => v.round === r.round))
+    rounds.push({
+      round: r.round,
+      question: r.publicQuestion,
+      clues: r.clues,
+      votes: [],
+    });
+  const records = rounds
+    .map(
+      (
+        v,
+      ) => `<section class="record"><h3>Runde ${v.round} · ${esc(v.question || "Hinweise")}</h3>
+ ${v.clues.map((c) => row(playerName(c.id), "<b>" + esc(c.text || "–") + "</b>")).join("")}
+ ${v.votes.length ? "<h4>Stimmen</h4>" + v.votes.map((c) => row(playerName(c.from), c.to === "skip" ? "Enthaltung" : "→ " + playerName(c.to))).join("") : ""}</section>`,
+    )
+    .join("");
+  let summary = "";
+  if (r.phase === "end") {
+    const votes = rounds.flatMap((v) => v.votes),
+      hits = votes.filter((v) => v.to === r.impostor);
+    const ranking = r.players
+      .map((p) => ({ p, n: votes.filter((v) => v.to === p.id).length }))
+      .sort((a, b) => b.n - a.n);
+    const longest = rounds
+      .flatMap((v) => v.clues)
+      .filter((c) => c.text)
+      .sort((a, b) => b.text.length - a.text.length)[0];
+    const detectives = [...new Set(hits.map((hit) => playerName(hit.from)))];
+    summary = `<article class="record"><h3>Partie in Zahlen</h3>${detectives.length ? "<p>Richtig ermittelt · " + detectives.join(", ") + "</p>" : ""}<p>${hits.length} richtige Stimmen · ${rounds.filter((v) => v.reason === "tie").length} Gleichstände</p>
+ ${
+   ranking[0].n
+     ? "<p>Am häufigsten verdächtigt · " +
+       ranking
+         .filter((q) => q.n === ranking[0].n)
+         .map((q) => esc(q.p.name))
+         .join(", ") +
+       " (" +
+       ranking[0].n +
+       ")</p>"
+     : ""
+ }
+ ${longest ? "<p>Längste Antwort · " + playerName(longest.id) + " „" + esc(longest.text) + "“</p>" : ""}</article>`;
+  }
+  panel("Detektivtafel", summary + records, "records");
 }
 function roster() {
   const r = room;
@@ -399,8 +488,16 @@ function roster() {
     "</strong>" +
     btn("copy", "Link kopieren", "minor") +
     "</div>" +
-    '<div class="manorBrand">◆　IMPOSTOR</div><div class="row"><b>Kategorie</b>' +
-    (owns() ? btn("categories", esc(r.topic) + "　⌄", "minor") : esc(r.topic)) +
+    '<div class="row"><b>' +
+    (r.mode === "double" ? "♢ Double Question" : "♠ Impostor") +
+    "</b>" +
+    (owns() ? btn("rules6", "Modus & Regeln", "minor") : "") +
+    '</div><div class="row"><b>Kategorie</b>' +
+    (r.mode === "double"
+      ? esc(r.topicQ)
+      : owns()
+        ? btn("categories", esc(r.topic) + "　⌄", "minor")
+        : esc(r.topic)) +
     "</div>" +
     '<div class="row"><small>' +
     ready +
@@ -469,12 +566,15 @@ function secret() {
     "</h1><p>" +
     esc(room.category) +
     "</p><strong>" +
-    esc(room.word || "Du kennst nur die Kategorie.") +
+    esc(room.publicQuestion || room.word || "Du kennst nur die Kategorie.") +
     "</strong></div>"
   );
 }
 const hints = () =>
-  '<aside class="clues glass"><small class="caps">Hinweise</small>' +
+  '<aside class="clues glass">' +
+  (room.publicQuestion
+    ? "<strong>" + esc(room.publicQuestion) + "</strong>"
+    : '<small class="caps">Hinweise</small>') +
   room.clues
     .map(
       (c) =>
@@ -553,6 +653,33 @@ function drawRoom() {
   let html = "";
   if (name === "lobby")
     html = roster() + btn("gestures", "G · Emotes", "gestureBtn");
+  if (name === "lobby" && p.gear[10])
+    html +=
+      '<div class="props6">' +
+      btn("prop", p.drawn ? "Q · Ablegen" : "Q · Ziehen", "", "draw") +
+      btn("prop", "F · Einsatz", "", "use") +
+      btn("prop", "I · Prüfen", "", "inspect") +
+      '<small id="range6"></small></div>';
+  if (name === "answer") {
+    html =
+      top("Double Question") +
+      `<section class="envelope glass">
+    <small>${p.out ? "Zuschauer" : r.role ? esc(r.role) : "Nur für dich"}</small>
+    <h2>${esc(r.question || "Die anderen antworten …")}</h2>
+    ${p.out ? "" : r.submitted ? "<p>Antwort versiegelt · Wir warten auf die anderen</p>" : '<form id="answer"><input required maxlength="80" autocomplete="off" placeholder="Deine Antwort"><button class="primary">Abgeben</button></form>'}
+    </section>`;
+  }
+  if (name === "last")
+    html =
+      top("Letzte Worte") +
+      '<div class="dock glass goodbye">' +
+      playerName(r.removed) +
+      (r.farewell
+        ? " „" + esc(r.farewell) + "“"
+        : r.removed === p.id
+          ? '<form id="farewell"><input maxlength="90" placeholder="Letzte Worte …"><button>Senden</button></form>'
+          : " hat das Wort") +
+      "</div>";
   if (name === "arrival")
     html = '<div class="intro"><div id="caption"></div></div>';
   if (name === "intro")
@@ -635,8 +762,13 @@ function drawRoom() {
             btn("skipVote", "Überspringen")) +
       "</div>";
   }
-  if (["hint", "discuss", "vote"].includes(name))
-    html += '<button class="peek" data-a="peek">Meine Rolle</button>';
+  if (["hint", "discuss", "vote"].includes(name)) {
+    const label =
+      name === "discuss" && r.mode === "double" ? r.role : "Meine Rolle";
+    html += btn("peek", esc(label), "peek");
+  }
+  if (name === "discuss")
+    html += '<button class="case6" data-a="board">Detektivtafel</button>';
   if (name === "reveal")
     html =
       '<aside class="clues glass" id="ballots"></aside><div class="dock glass" id="reveal"></div><div id="story"></div>';
@@ -692,6 +824,7 @@ function drawRoom() {
       " · " +
       esc(r.category) +
       " · <b>" +
+      (r.mode === "double" ? "Impostor-Frage · " : "") +
       esc(r.solution) +
       "</b>" +
       " · " +
@@ -722,6 +855,7 @@ function drawRoom() {
           r.labels.map((t) => "<span>" + esc(t) + "</span>").join("") +
           "</div>"
         : "") +
+      btn("board", "Highlights & Tafel", "minor") +
       (r.votes?.length ? btn("results", "Stimmen ansehen", "minor") : "") +
       (owns()
         ? '<div class="pair">' +
@@ -768,6 +902,20 @@ function timeline() {
     0,
     Math.ceil((room.until - room.since - ms) / 1000),
   );
+  if (room.phase === "verdict" && room.performer && $("story")) {
+    const story = $("story");
+    if (ms < 2000 && !story.dataset.verdict) {
+      story.dataset.verdict = story.innerHTML;
+      story.innerHTML =
+        "<h2>" +
+        playerName(room.performer) +
+        "</h2>" +
+        esc(byId[find(room.performer)?.gear[10]]?.name || "Finale");
+    } else if (ms >= 2000 && story.dataset.verdict) {
+      story.innerHTML = story.dataset.verdict;
+      delete story.dataset.verdict;
+    }
+  }
   if (room.phase === "discuss") {
     const disabled = room.since + ms - mine().reaction?.at < 4000;
     document
@@ -851,7 +999,7 @@ function timeline() {
     room.phase === "verdict" &&
     room.removed &&
     !room.caught &&
-    ms > 2390 &&
+    ms > (room.performer ? 4180 : 2390) &&
     room.players.filter((q) => !q.out).length > 2
   )
     $("story").innerHTML = "<h2>Der Impostor ist noch unter euch</h2>";
@@ -862,6 +1010,30 @@ setInterval(timeline, 60);
 
 function doAction(a, id) {
   switch (a) {
+    case "rules6":
+      return settingsForRound();
+    case "board":
+      return boardView();
+    case "prop":
+      return send("prop", { kind: id });
+    case "saveRules": {
+      const double = !$("questionRules").hidden;
+      const first = double ? $("qFirst").value.trim() : "",
+        second = double ? $("qSecond").value.trim() : "";
+      if ((first || second) && (!first || !second || first === second))
+        return notice("Bitte beide Fragen unterschiedlich ausfüllen");
+      send("setup", {
+        mode: double ? "double" : "classic",
+        topic: $("qTheme").selectedOptions[0].textContent,
+        known: $("qKnown").checked,
+        lastWords: $("qLast").checked,
+        showTools: $("qFinal").checked,
+        chaos: $("qChaos").checked,
+        first,
+        second,
+      });
+      return close();
+    }
     case "react":
       return send("react", { index: +id });
     case "gestures": {
@@ -1084,6 +1256,16 @@ document.addEventListener("pointerdown", unlock, { capture: true });
 document.addEventListener("keydown", (e) => {
   unlock();
   if (
+    room?.phase === "lobby" &&
+    !e.repeat &&
+    !screen &&
+    !e.target.matches("input,textarea,select") &&
+    mine()?.gear[10]
+  ) {
+    const kind = { KeyQ: "draw", KeyF: "use", KeyI: "inspect" }[e.code];
+    if (kind) send("prop", { kind });
+  }
+  if (
     e.code === "KeyG" &&
     !e.repeat &&
     !screen &&
@@ -1103,6 +1285,8 @@ document.addEventListener("submit", (e) => {
   }
   if (e.target.id === "friend") send("friend", { id: value });
   if (e.target.id === "joinForm") send("join", { code: value });
+  if (["answer", "farewell"].includes(e.target.id))
+    send(e.target.id, { text: value, seq: room.seq });
   if (e.target.id === "hint") send("hint", { text: value, seq: room.seq });
   if (e.target.id === "chat") {
     send("chat", { text: value });

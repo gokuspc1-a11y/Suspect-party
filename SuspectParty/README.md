@@ -1,16 +1,30 @@
-# Suspect Party 5.0 – Game Feel Update
+# Suspect Party 6.0 – The Double Trouble Update
 
-Ein Tisch, ein geheimes Wort und ein Impostor. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
+Wählt zwischen Impostor und Double Question. Ein Browser pro Person, 1 bis 12 Gäste in der Mansion, mindestens 3 Personen zum Spielen. [Spielregeln](GDD.md) · [Technik](ARCHITEKTUR.md) · [Abnahmetests](TESTS.md)
 
 ## Die erste Partie
 
 1. ZIP vollständig entpacken. Node.js ab 22.13 und einen Browser mit WebGL 2 verwenden. In Windows **Spielen.cmd** starten und das Fenster offen lassen. Alternativ im entpackten Ordner `npm start` ausführen und [lokal spielen](http://127.0.0.1:3210/). Die ZIP enthält bereits die benötigten Laufzeitdateien.
 2. Im **Spind** eine Kategorie und eine Kachel wählen. Die Figur durch Ziehen drehen. Der Haken zeigt die gespeicherte Auswahl, der goldene Rahmen die Anprobe. Über **Sets & Spielername** die Kombination benennen und **Ausrüsten & speichern** drücken. Noir und seine Einzelteile sind kostenlos. Der Spind zeigt ausschließlich eigene Gegenstände. Unter Tiere & Rassen gibt es eine freie Farbwahl für die Hauskatze. Andere Rassen haben eigene Fellzeichnungen. Ein Stern im Emote-Rad zeigt das bevorzugte Emote. Zurücksetzen verwirft die Anprobe.
 3. Einen Raum erstellen und den Link oder den sechsstelligen Code teilen. 127.0.0.1 funktioniert nur auf demselben Rechner. Für einen lokalen Versuch getrennte Browserprofile verwenden. Für eine private Rollenverteilung bekommt jede Person ihren eigenen Bildschirm.
-4. Der Host wählt ein Thema oder lässt **Alle** für eine zufällige Kategorie stehen. Alle Anwesenden inklusive Host klicken **Bereit**. Der Host startet. Über das Menü oben links lässt sich die Lobby vollständig ein- und ausklappen.
-5. Die Rollenkarte privat lesen. Im eigenen Zug ein Hinweiswort eingeben. Nach der Diskussion auf dem Smartphone einen Namen mit Hinweis auswählen. Am PC geht das über die Figur, das Namensschild oder die Spielerliste. Erst mit Bestätigen wird die Stimme gezählt. Auch Überspringen ist möglich. Der Host entscheidet nach dem Finale über Revanche oder Rückkehr in die Lobby.
+4. Der Host öffnet **Modus & Regeln**, wählt Impostor oder Double Question und bestätigt mit **Übernehmen**. Der Host wählt ein Thema oder lässt **Alle** für eine zufällige Kategorie stehen. Alle Anwesenden inklusive Host klicken **Bereit**. Der Host startet. Über das Menü oben links lässt sich die Lobby vollständig ein- und ausklappen.
+5. Bei Double Question beantworten alle gleichzeitig ihre eigene Frage. Bei Impostor die Rollenkarte privat lesen. Im eigenen Zug ein Hinweiswort eingeben. Nach der Diskussion auf dem Smartphone einen Namen mit Hinweis auswählen. Am PC geht das über die Figur, das Namensschild oder die Spielerliste. Erst mit Bestätigen wird die Stimme gezählt. Auch Überspringen ist möglich. Der Host entscheidet nach dem Finale über Revanche oder Rückkehr in die Lobby.
 
 Für Sprachchat Mikrofon nur bei Bedarf freigeben. Direkte WebRTC-Verbindungen erfordern localhost oder HTTPS und können bei restriktiven Netzwerken scheitern. Es gibt keinen Relay-Server. Das Textspiel funktioniert unabhängig davon. Bei geringer Bildrate die Grafikoptionen reduzieren.
+
+## Double Question und Sonderregeln
+
+Der Host stellt unter **Modus & Regeln** das Thema und den Zeitpunkt der Rollenanzeige ein. Die 400 deutschen Paare sind nach Themen sortiert. **Eigenes Paar hinzufügen** legt bis zu 50 Paare für die aktuelle Lobby an. Nach dem Speichern ist **Eigene** ausgewählt. Wer die Fragen schreibt, kennt beide Texte. Welche Frage die Mehrheit bekommt, wird ausgelost.
+
+Nach Abgabe aller aktiven Spieler oder Ablauf der Zeit erscheinen die Mehrheitsfrage und alle abgegebenen Antworten. Die **Detektivtafel** zeigt während der Diskussion den Verlauf der Partie. Bei Gleichstand oder Enthaltung der Mehrheit folgt ein neues Paar. Der Host kann die Antwortzeit unter **Chaos** verkürzen und für Abgewählte sechs Sekunden **Letzte Worte** per Text oder freigegebenem Mikrofon einschalten. **Highlights & Tafel** im Ergebnis zeigt die Abstimmungen. **Revanche** startet mit den verbundenen Spielern.
+
+## Requisiten und Trainingsbereich
+
+Im **Spind** eine **Requisite** und unter **Abgang** einen Effekt auswählen. **Ausrüsten & speichern** sichert die Kombination. Die Inspektion läuft während der Anprobe automatisch. Mausrad oder zwei Finger ändern den Zoom.
+
+In der Villa zieht Q die Requisite oder steckt sie weg. I startet die Inspektion. F benutzt sie. Die Schaltflächen am rechten Rand funktionieren auch per Touch. An der linken Wand befindet sich Darts, rechts der Basketballkorb und neben dem Atelier eine Zielscheibe. Geh mit ausgerüsteter Requisite in Reichweite, richte die Figur durch Laufen aus und drücke F. Der Server vergibt je nach Richtung bis zu zehn Trainingspunkte. Diese Punkte gelten für die Lobby.
+
+Bei aktivierter Finalszene wählt der Server unter den verbliebenen verbundenen Spielern mit ausgerüsteter Requisite eine Person aus. Die Szene beginnt nach der Auszählung und den optionalen letzten Worten.
 
 ## In der Mansion
 
@@ -38,10 +52,10 @@ Für das Update müssen auch **previews.json**, **wild.css** und **wild-tests.js
 
 Für eine bestehende 3.x-Installation bleiben die Tabelle `public.party_profiles`, die bisherigen Zugangsdaten und die Profilstruktur erhalten. Bei funktionierender Supabase-Anbindung ist kein SQL-Update nötig. Vor dem Wechsel eine Sicherung anlegen. Laufende Räume enden beim Neustart.
 
-1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/wild-party-40`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
+1. Im bestehenden GitHub-Checkout einen Branch anlegen, etwa mit `git switch -c update/double-trouble-60`. Die neuen Quellen in das bisherige Dienstverzeichnis kopieren. Die alte .git-Struktur und lokale Profildaten behalten.
 2. Die Spielquellen einschließlich JSON-Dateien aktualisieren. Keine lokale Datenbank und keine Geheimnisse ins Repository legen.
 3. Im Projektordner `npm install` und `npm test` ausführen. Mit `git status --short` und `git diff` die Änderungen kontrollieren, die gewünschten Dateien mit `git add` vormerken und die Auswahl mit `git diff --cached --stat` prüfen.
-4. Mit `git commit -m "Suspect Party 4.0 – The Wild Party Update"` und `git push -u origin update/wild-party-40` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
+4. Mit `git commit -m "Suspect Party 6.0 – The Double Trouble Update"` und `git push -u origin update/double-trouble-60` veröffentlichen. Auf GitHub den Pull Request in den mit Render verbundenen Branch übernehmen.
 5. In Render den bisherigen Dienst, das Stammverzeichnis, die Datenbankvariablen und den verbundenen Branch prüfen. Je nach Einstellung startet der [Deploy](https://render.com/docs/deploys) automatisch oder über **Manual Deploy → Deploy latest commit**. Den folgenden Abschnitt zur Speicherung vor dem ersten Deploy beachten.
 6. Im Browser die öffentliche HTTPS-Adresse öffnen und ein bekanntes Testprofil samt Inventar prüfen. Einen Raum per Link und Code mit zwei weiteren Profilen betreten und bis zur Revanche durchspielen. Bei Problemen den vorherigen Commit erneut ausliefern und vor einem Datenimport die Ursache untersuchen.
 
@@ -75,6 +89,6 @@ docker run -d --name suspect-party --restart unless-stopped -p 127.0.0.1:3210:32
 
 Die deutschen Begriffe liegen in words.json. Der Spielserver liefert diese Datei nicht als Webressource aus. Die Schriften Lilita One und Nunito sowie die Bibliotheken Three.js und ws enthalten ihre jeweiligen Lizenzen. Raum, Figuren und Kleidung werden im Code modelliert. Musik und Effekte entstehen mit Web Audio.
 
-## Wechsel von 4.0
+## Wechsel von 5.0
 
-Alle Programmdateien einschließlich paw.wav gemeinsam aktualisieren. Den bisherigen Datenordner und die Umgebungsvariablen behalten. Vor dem Neustart laufende Partien beenden, da Räume im Arbeitsspeicher liegen. Anschließend die Seite in allen Browsern neu laden. Keine SQL-Migration erforderlich.
+Alle Programmdateien einschließlich atelier.js, questions.json, previews.json und paw.wav gemeinsam aktualisieren. Den bisherigen Datenordner und die Umgebungsvariablen behalten. Vor dem Neustart laufende Partien beenden, da Räume im Arbeitsspeicher liegen. Anschließend die Seite in allen Browsern neu laden. Keine SQL-Migration erforderlich.

@@ -1,6 +1,9 @@
 import { items, byId, rarity, groups } from "./party.js";
 import { colors } from "./shared.js";
-const tabs = [3, 20, 0, 1, 2, 5, 6, 13, 7, 8, 9].map((i) => [i, groups[i]]);
+const tabs = [3, 20, 0, 1, 2, 5, 6, 13, 10, 11, 7, 8, 9].map((i) => [
+  i,
+  groups[i],
+]);
 const tones = ["#c1c3d0", "#68eba0", "#66bbff", "#cd8aff", "#ffcd59"];
 const base = { 0: 253, 1: 247, 2: 249, 3: 262, 7: 275, 8: 280, 9: 283 },
   noir = [245, 248, 251];
@@ -65,7 +68,7 @@ export function openLocker(
       esc(p.name) +
       '" ' +
       (p.login ? "disabled" : "") +
-      '><input id="setName" maxlength="24" placeholder="Als Set speichern …"></details></div><div class="turnHint">↔　Zum Drehen ziehen</div>',
+      '><input id="setName" maxlength="24" placeholder="Als Set speichern …"></details></div><div class="turnHint">Ziehen · Drehen　Rad oder zwei Finger · Zoom</div>',
     "edit",
   );
   const root = document.getElementById("locker"),
@@ -203,6 +206,7 @@ export function openLocker(
     }
     if ("tab" in d) {
       slot = +d.tab;
+      preview(look, gear, slot);
       selected = null;
       tier = -1;
     }

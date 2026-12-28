@@ -104,7 +104,7 @@ export function mount(api) {
   function drop(id, coins) {
     const it = byId[id],
       stages = [];
-    const still = () => screen() === "unbox";
+    const still = () => screen() === "unbox" && box.isConnected;
     const after = (ms, fn) =>
       stages.push(
         setTimeout(() => {
@@ -129,6 +129,7 @@ export function mount(api) {
       cue("beam");
     });
     after(1760, () => {
+      box.style.setProperty("--prize-tone",["#c1c3d0","#68eba0","#66bbff","#cd8aff","#ffcd59"][it?.tier??4]);
       box.querySelector("h2").textContent = it
         ? rarity[it.tier]
         : "Sammlung komplett";

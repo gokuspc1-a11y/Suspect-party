@@ -93,13 +93,27 @@ export function unlock() {
 }
 export function cue(event) {
   if (!ctx) return;
-  if (event === "landing" || event === "takeoff") {
+  if (event === "landing" || event === "takeoff" || event?.startsWith("prop")) {
     if (!paw) return;
     const sample = ctx.createBufferSource(),
       gain = ctx.createGain();
     sample.buffer = paw;
     sample.playbackRate.value = event === "landing" ? 0.94 : 1.52;
     gain.gain.value = event === "landing" ? 1.5 : 0.64;
+    if (event.startsWith("prop")) {
+      const id = Number(event.slice(4));
+      sample.playbackRate.value = [
+        1, 1.31, 0.91, 1.65, 0.63, 2.4, 1.94, 0.76, 1.09,
+      ][id];
+      gain.gain.value = 1.3;
+      if ([2, 4, 6].includes(id)) {
+        const echo = ctx.createBufferSource();
+        echo.buffer = paw;
+        echo.playbackRate.value = sample.playbackRate.value * 1.35;
+        echo.connect(gain);
+        echo.start(ctx.currentTime + 0.094);
+      }
+    }
     sample.connect(gain);
     gain.connect(fx);
     sample.start();

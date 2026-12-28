@@ -1,14 +1,20 @@
-# Suspect Party 4.0 – Spielregeln
+# Suspect Party 6.0 – Spielregeln
 
 Der Impostor muss unentdeckt bleiben. Die Zivilisten müssen ihn an den Hinweisen erkennen. Jede Partie beginnt mit 3 bis 12 Personen. Es gibt genau einen Impostor.
 
-## Von der Mansion in den Salon
+## Double Question
+
+Nach der Vorstellung erhält jede aktive Person eine private Frage. Eine Person bekommt die zweite Frage desselben Paares. Der Host wählt, ob die Rolle sofort oder beim Aufdecken sichtbar wird. Die Serveruhr erlaubt 30 Sekunden für die einmalige Antwort mit bis zu 80 Zeichen. Sobald alle geantwortet haben oder die Zeit endet, erscheinen die Frage der Mehrheit und die Antworten gemeinsam. Fehlende Antworten sind als Strich markiert. Es folgen 35 Sekunden Diskussion und die gemeinsame Abstimmung. Nach jeder erfolglosen Suche wird ein neues Paar gezogen. Die Rollen bleiben bis zum Ende der Partie bestehen.
+
+Chaos verkürzt die gleichzeitige Antwortzeit auf 13 und die Diskussion auf 16 Sekunden. Im klassischen Modus verkürzt Chaos jeden Hinweis auf zehn Sekunden. Letzte Worte, Requisiten, Siegesposen und Abgangseffekte sind unabhängig von der Wertung. Zuschauer können in der Diskussion einen Geist als Reaktion senden.
+
+## Impostor
 
 Vor dem Spiel kann jedes Mitglied die Villa erkunden. Der Start führt alle unabhängig von ihrem Standort in den Salon. Die Krone markiert den Host. Er kann die Leitung übergeben, eine Kategorie festlegen und nach der Bereitschaft aller Anwesenden starten. Eine Kamerafahrt stellt die Gruppe vor. Danach sieht jede Person sieben Sekunden lang ihre eigene Karte. **Meine Rolle** ermöglicht später einen privaten Blick darauf.
 
 Zivilisten kennen Kategorie und Wort. Der Impostor kennt nur die Kategorie. Die 540 Begriffe verteilen sich gleichmäßig auf zwölf Themen. Ein Raum zieht aus einem gemischten Vorrat je Thema. Erst nach allen 45 Begriffen wird neu gemischt. Der letzte Begriff darf dabei nicht direkt wiederkehren.
 
-## Eine Runde
+## Klassische Runde
 
 | Phase | Ablauf |
 | --- | --- |

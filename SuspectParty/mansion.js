@@ -1,7 +1,7 @@
 import { voiceLevel } from "./voice.js";
 import { byId } from "./party.js";
 import * as T from "three";
-import { furniture, free, queueJump, step } from "./motion.js";
+import { stations, furniture, free, queueJump, step } from "./motion.js";
 import { cue } from "./audio.js";
 const { sin, cos, PI } = Math,
   clamp = T.MathUtils.clamp;
@@ -69,6 +69,8 @@ export function build({
         c.fillRect(x, y, 254, 1);
       }
   });
+  floor.roughness = 0.38;
+  floor.metalness = 0.08;
   box(base, floor, 0, -0.12, 0, 28, 0.24, 28);
   box(base, ink, 0, 11.1, 0, 28, 0.2, 28);
   const city = surface(
@@ -521,10 +523,133 @@ export function build({
       glow(base, s * 13.01, 4.55, z, 0xffaa63, 2.6, 0.47);
     }
   }
+  // Pools of warm light below the sconces share one baked falloff.
+  const washMap = surface(
+    128,
+    128,
+    (c) => {
+      const gradient = c.createRadialGradient(64, 64, 1, 64, 64, 64);
+      gradient.addColorStop(0, "#ffbd73");
+      gradient.addColorStop(1, "#000");
+      c.fillStyle = gradient;
+      c.fillRect(0, 0, 128, 128);
+    },
+    false,
+  );
+  Object.assign(washMap, {
+    transparent: true,
+    opacity: 0.23,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const pool = new T.PlaneGeometry(5, 5);
+  for (const x of [-11.9, 11.9])
+    for (const z of [-3, 6]) {
+      const plane = new T.Mesh(pool, washMap);
+      plane.rotation.x = -PI / 2;
+      plane.position.set(x, 0.012, z);
+      base.add(plane);
+    }
+  const throws = new Map();
+  stations.forEach(([x, z], i) => {
+    const stand = group(base, x, 0, z);
+    stand.rotation.y = i === 0 ? PI / 2 : i === 1 ? -PI / 2 : 0;
+    drum(stand, wood, 0, 1.08, -0.14, 0.085, 2.2);
+    drum(stand, g, 0, 0.07, 0, 0.53, 0.14, 0.8);
+    if (i === 1) {
+      box(stand, wood, 0, 2.68, 0, 2, 1.49, 0.18, 0.09);
+      box(stand, light, 0, 2.68, 0.105, 1.8, 1.3, 0.04);
+      box(stand, maroon, 0, 2.57, 0.14, 0.85, 0.67, 0.04);
+      box(stand, light, 0, 2.57, 0.16, 0.75, 0.56, 0.04);
+      band(stand, maroon, 0, 2.29, 0.58, 0.41, 0.044).rotation.x = PI / 2;
+      for (let j = 0; j < 10; j++)
+        drum(
+          stand,
+          light,
+          0.35 * sin(j * 0.628),
+          2.05,
+          0.58 + 0.35 * cos(j * 0.628),
+          0.015,
+          0.48,
+          1,
+          6,
+        );
+    } else {
+      for (let j = 0; j < 8; j++)
+        drum(
+          stand,
+          [g, dark, maroon, light][j % 4],
+          0,
+          2,
+          0.02 * j,
+          0.92 - 0.115 * j,
+          0.03,
+        ).rotation.x = PI / 2;
+      if (i === 0)
+        for (let k = 0; k < 16; k++) {
+          const segment = group(stand, 0, 2, 0.161);
+          segment.rotation.z = (k * PI) / 8;
+          box(segment, g, 0, 0.48, 0, 0.012, 0.78, 0.01);
+        }
+    }
+    sign(
+      stand,
+      ["DARTS", "KORB", "TREFFER"][i],
+      0,
+      3.72,
+      0,
+      1.9,
+      0.45,
+      "#311929",
+      "#f9d694",
+    );
+  });
   batch(base);
   return {
     root,
+    flight(p, age) {
+      let ball = throws.get(p.id);
+      if (ball) ball.visible = false;
+      const index = p.action?.target;
+      if (index == null || age < 0 || age > 0.76) return;
+      if (!ball) {
+        if (throws.size >= 12) {
+          const id = throws.keys().next().value;
+          ball = throws.get(id);
+          throws.delete(id);
+          throws.set(p.id, ball);
+        }
+      }
+      if (!ball) {
+        ball = group(root);
+        const basket = group(ball);
+        oval(basket, 0xe47531, 0, 0, 0, 0.214);
+        for (let i = 0; i < 3; i++)
+          band(basket, ink, 0, 0, 0, 0.215, 0.012).rotation.y = (i * PI) / 3;
+        const dart = group(ball);
+        drum(dart, g, 0, 0, 0, 0.045, 0.36, 0.15).rotation.x = PI / 2;
+        box(dart, maroon, 0, 0, -0.17, 0.12, 0.12, 0.1, 0.02);
+        oval(ball, light, 0, 0, 0, 0.11);
+        throws.set(p.id, ball);
+      }
+      ball.visible = true;
+      ball.children.forEach((c, j) => (c.visible = j === [1, 0, 2][index]));
+      const [x, z] = stations[index],
+        u = Math.min(1, age / (index === 1 ? 0.7 : 0.39));
+      const b = p.action.start;
+      const off = 1 - p.action.points / 10;
+      ball.position.set(
+        b.x +
+          (x - b.x - (index === 1 ? 0.58 : 0) + (index === 2 ? off : 0)) * u,
+        1.54 +
+          u * (index === 1 ? 0.77 : 0.46) +
+          (index === 1 ? 6.6 : 0.8) * u * (1 - u),
+        b.z + (z - b.z + (index === 2 ? 0 : off)) * u,
+      );
+      ball.rotation.y = Math.atan2(x - b.x, z - b.z);
+    },
     animate(t, open) {
+      for (const obj of throws.values()) obj.visible = false;
       for (const [p, s] of doors) p.rotation.y = s * open * 1.45;
       const minutes = Date.now() / 60000 - new Date().getTimezoneOffset();
       for (const [hour, minute] of hands) {
@@ -977,8 +1102,37 @@ export function walk({ room, me, cast, t, dt, ms, model, camera, aim, eye }) {
       sit,
       speed,
       dance ? age : 0,
-      { turn, vertical: b.vy || 0, talk: p.speaking ? voiceLevel(p.id) : 0 },
+      {
+        drawn: active && p.drawn,
+        inspect:
+          p.action?.kind === "inspect"
+            ? Math.min(1, (room.since + ms - p.action.at) / 1330) * PI * 2
+            : 0,
+        fire:
+          p.action?.kind === "use"
+            ? (room.since + ms - p.action.at) / 1000
+            : -1,
+        event: p.action?.at,
+        turn,
+        vertical: b.vy || 0,
+        talk: p.speaking ? voiceLevel(p.id) : 0,
+      },
     );
+    model.flight(p, (room.since + ms - p.action?.at) / 1000);
+    if (p === self && $("range6")) {
+      const range = stations.findIndex(
+        ([x, z]) => Math.hypot(x - p.pos.x, z - p.pos.z) < 4.4,
+      );
+      const label =
+        range < 0
+          ? ""
+          : ["Darts", "Basketball", "Zielscheibe"][range] +
+            " · " +
+            (p.score || 0) +
+            " Pkt." +
+            (p.action?.target === range ? "　+" + p.action.points : "");
+      if ($("range6").textContent !== label) $("range6").textContent = label;
+    }
     if (p === self && speed > 0.7 && !sit && !b.y && t > walkSound) {
       cue(Math.hypot(b.x, b.z) < 6.8 ? "rug" : "floor");
       walkSound = t + clamp(1.35 / speed, 0.215, 0.49);

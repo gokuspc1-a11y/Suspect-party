@@ -1,3 +1,29 @@
+# SuspectParty 6.0 – Abnahme
+
+## Automatisierte Tests
+
+- npm test lief mit allen sechs Skripten erfolgreich durch. Der bestehende Umfang umfasst Bewegungsphysik, 7.800 Kollisionsschritte, die klassische Rollenverteilung für drei, sechs und zwölf Personen, Unentschieden, Revanche, Reconnect, Hostwechsel, ältere Profile, Noir, Kisten, Sets und das einmalige Verbuchen der Auswertung.
+- double-tests.js prüft die 400 unterschiedlichen Paare und 800 verschiedenen Fragetexte, die HTTP-Sperre der Datenbank, beide Einstellungen der Rollenanzeige, eigene Fragen, gesperrte Doppelabgabe, geheime Nachrichten, Wiederbeitritt nach Antwort, Zeitablauf, Losverfahren für das Finale, letzte Worte, Sieg, Gleichstand und nächstes Paar mit drei WebSocket-Clients. Das Skript beschleunigt die Serveruhr nur im Testprozess.
+- Die Cloud-Simulation prüfte Laden und Schreiben lokal.
+
+## Browserprüfung mit Playwright
+
+- Chrome mit zwei WebSocket-Mitspielern durchlief beide Modi bis zur Auswertung. Im klassischen Modus wurde während des Votings neu geladen. Double Question umfasste Moduswahl, private Antwort, Detektivtafel, Touch-Abstimmung, letzte Worte und Requisite.
+- In Firefox waren bei zwölf simulierten Plätzen alle elf wählbaren Ziele in sechs Fenstergrößen von 320 × 568 bis 1366 × 768 erreichbar. Eine gesonderte Prüfung in Chrome wählte im Hochformat das letzte Ziel bei langen Antworten aus.
+- Chrome prüfte die Anprobe der acht Requisiten, Drehung, Zoom, Speicherung, das Anlegen eines Fragenpaares im Touch-Layout sowie Laufwege und Einsätze an Korb, Darts und Zielscheibe. Alle 63 Vorschaubilder wurden in Three.js mit 208 × 208 Pixeln erzeugt und auf sichtbaren Inhalt geprüft. Stichproben umfassten Noir, Klinge, Konfettikanone und den Sterneffekt.
+- In einer Kurzprobe der Abstimmung mit acht simulierten Plätzen auf einer Radeon RX 550 bei 1366 × 768, niedrige Grafik, ergaben 45 Bildintervalle nach zwei Sekunden Aufwärmzeit rund 60,6 FPS. Das 95. Perzentil lag bei 18,1 ms.
+
+## Umfang und Grenzen
+
+Die Charaktere verwenden das weiterentwickelte prozedurale Skelett der vorhandenen Tierarten. Einzelne Kombinationen mit großen Ohren, Kopfbedeckungen und langen Requisiten können sich bei extremen Posen überschneiden. Die Trainingseinheiten bewerten Blickrichtung der Figur und Abstand zum Stand. Die Audioeffekte variieren den bestehenden Pfotenklang in Geschwindigkeit und Rhythmus. Der Chaos-Schalter verkürzt Fristen. Die deutschen Eigenfragen bleiben im jeweiligen Raum. Tests auf echten Mobilgeräten, Internet-Latenz und Live-Deployments bei Render und Supabase stehen aus.
+
+## Dateien seit 5.0
+
+- Neu sind atelier.js, questions.json und double-tests.js.
+- Geändert wurden server.js, motion.js, mansion.js, party.js, audio.js, world.js, ui.js, locker.js, expansion.js, index.html, wild.css, previews.json, package.json, README.md, GDD.md und TESTS.md.
+
+---
+
 # Suspect Party 5.0 – Testbericht
 
 - npm test erfolgreich. Neu in mansion-tests.js sind Beschleunigung, Bremsweg, diagonale Höchstgeschwindigkeit, beide Sprunghöhen und ein gepufferter Folgesprung bei 30, 60 und 144 simulierten Bildern pro Sekunde.

@@ -1,5 +1,17 @@
+export const stations = [
+  [-12.6, 6],
+  [12.6, 6],
+  [7, -9.6],
+];
 // Rectangles in world units. The same floor plan drives camera and walking.
 export const furniture = [
+  ...stations.map(([x, z], i) => [
+    x,
+    z,
+    i === 2 ? 0.94 : 0.25,
+    i === 2 ? 0.23 : 0.96,
+    3.8,
+  ]),
   [-9, -12, 3.55, 1.3, 6],
   [-9, -4, 3.45, 1.1, 2.4],
   [-9, -8, 1.9, 1, 1.1],

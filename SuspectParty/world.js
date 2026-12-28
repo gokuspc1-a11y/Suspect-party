@@ -1,3 +1,4 @@
+import { workshop, scatter } from "./atelier.js";
 import { voiceLevel } from "./voice.js";
 import { build, walk, reset } from "./mansion.js";
 import { editPlan } from "./motion.js";
@@ -12,7 +13,7 @@ import {
   isTee,
   pantColor,
 } from "./wardrobe.js";
-import { dressBody, dressLimbs, fitPose } from "./noir.js";
+import { dressBody, fitPose, sleeve, attach } from "./noir.js";
 import { byId } from "./party.js";
 import { colors } from "./shared.js";
 import * as T from "three";
@@ -175,6 +176,54 @@ function sparkle(parent, x, y, z, size, color) {
   obj.scale.setScalar(size);
   return obj;
 }
+const studioProps = workshop({ group, oval, drum, box, band, geometry, mesh });
+function pelt(color) {
+  const key = "pelt" + color;
+  if (!materials.has(key)) {
+    const wool = mat(color).clone();
+    wool.roughness = 0.94;
+    wool.onBeforeCompile = (shader) => {
+      shader.vertexShader =
+        "varying vec3 coat;\n" +
+        shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          "#include <begin_vertex>\ncoat=position;",
+        );
+      shader.fragmentShader =
+        "varying vec3 coat;\n" +
+        shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+ float fiber=fract(sin(dot(floor(coat*vec3(240.,86.,180.)),vec3(41.2,17.1,26.8)))*2345.);
+ diffuseColor.rgb*=.96+.07*fiber+.055*coat.y;`,
+        );
+    };
+    materials.set(key, wool);
+  }
+  return materials.get(key);
+}
+// Extend fabric below the hip, leaving cuffs, pockets and shoe soles at their original thickness.
+function tailoredLeg(leg, pants, shoes, side) {
+  const length = 0.41;
+  legwear(leg, pants, side);
+  for (const piece of leg.children) {
+    const source = piece.geometry;
+    piece.geometry = geometry("long:" + source.uuid, () => {
+      const result = source.clone(),
+        vertices = result.attributes.position;
+      for (let j = 0; j < vertices.count; j++) {
+        const y = vertices.getY(j);
+        vertices.setY(
+          j,
+          y - length * (1 - T.MathUtils.smoothstep(y, -0.16, 0.088)),
+        );
+      }
+      return result;
+    });
+  }
+  const foot = group(leg, 0, -length, 0);
+  footwear(foot, shoes);
+}
 function cat(parent, look, gear = {}) {
   const breed = byId[gear[3]]?.v || 0,
     dog = [2, 3, 5, 6].includes(breed),
@@ -276,7 +325,31 @@ function cat(parent, look, gear = {}) {
     tail.visible = false;
     oval(body, white, 0.19, 0.656, -0.482, 0.24);
   }
-  box(head, fur, 0, 0.08, 0, 1.83, 1.45, 1.42, 0.61);
+  head.scale.set(
+    rabbit ? 0.63 : breed === 1 ? 0.73 : 0.66,
+    dog ? 0.74 : 0.71,
+    0.72,
+  );
+  head.position.y = 1.76;
+  const skull = geometry("skull" + breed, () => {
+    const geo = new RoundedBoxGeometry(1.83, 1.45, 1.42, 6, 0.63),
+      v = geo.attributes.position;
+    for (let i = 0; i < v.count; i++) {
+      const x = v.getX(i),
+        y = v.getY(i),
+        z = v.getZ(i);
+      const jaw = Math.max(0, -y - 0.1);
+      v.setXYZ(
+        i,
+        x * (1 - jaw * (dog ? 0.35 : rabbit ? 0.28 : 0.21)),
+        y,
+        z + Math.max(0, z) * jaw * (dog ? 0.12 : 0.05),
+      );
+    }
+    return geo;
+  });
+  mesh(head, skull, pelt(fur), 0, 0.08, 0);
+  oval(body, pelt(fur), 0, 1.315, 0.005, 0.281, 0.264, 0.259);
 
   for (const s of [-1, 1]) {
     const ear = group(head, s * 0.593, 0.74, 0);
@@ -402,16 +475,32 @@ function cat(parent, look, gear = {}) {
     legs.push(leg);
     const arm = group(body, s * 0.442, 1.129, 0);
     arms.push(arm);
-    if (formal) dressLimbs(arm, leg);
-    if (!formal) {
+    arm.scale.set(0.98, 1.21, 0.98);
+    leg.scale.set(0.93, 1, 0.97);
+    if (formal) attach(arm, "sleeve", sleeve);
+    else {
       armwear(arm, shirt);
-      if (isTee(shirt)) oval(arm, fur, 0, -0.309, 0, 0.148, 0.194, 0.15);
-      legwear(leg, pants, s);
-      footwear(leg, shoes);
+      if (isTee(shirt)) oval(arm, pelt(fur), 0, -0.309, 0, 0.148, 0.194, 0.15);
     }
-    oval(arm, fur, 0, -0.534, 0, 0.151, 0.171, 0.154);
+    tailoredLeg(leg, formal ? 5 : pants, formal ? 5 : shoes, s);
+    oval(arm, pelt(fur), 0, -0.52, 0, 0.142, 0.144, 0.139);
+    for (let j = -1; j <= 1; j++)
+      oval(
+        arm,
+        pelt(fur),
+        j * 0.066,
+        -0.599 + 0.017 * Math.abs(j),
+        0.042,
+        0.059,
+        0.082,
+        0.084,
+      );
     oval(arm, fur, -s * 0.098, -0.515, 0.087, 0.07, 0.07, 0.068);
   }
+  const useProp = studioProps.rig(arms[1], byId[gear[10]]?.v);
+  const exitStyle = byId[gear[11]]?.v;
+  const particles = exitStyle ? studioProps.burst(root, exitStyle) : null;
+  if (particles) particles.visible = false;
   if (glasses) shades(head, glasses);
   if (gear[5]) cap(head, byId[gear[5]].v);
   const snout = group(head, 0, 0, dog ? 0.137 : 0);
@@ -476,6 +565,9 @@ function cat(parent, look, gear = {}) {
     root,
     ears,
     eyes,
+    effect(age) {
+      scatter(particles, exitStyle, age);
+    },
     head,
     body,
     animate(
@@ -568,7 +660,7 @@ function cat(parent, look, gear = {}) {
       body.rotation.x =
         0.175 * motion - 0.23 * airborne - 0.42 * hit + 0.245 * push;
       body.rotation.z = 1.53 * tumble + 0.065 * walk + beat * danceMix * 0.135;
-      body.position.y += 0.31 * seat + 0.035 * nod;
+      body.position.y += 0.377 - 0.067 * seat + 0.035 * nod;
       body.rotation.x +=
         0.103 * emphasis -
         0.105 * alarm +
@@ -715,7 +807,9 @@ function cat(parent, look, gear = {}) {
             1.44 * airborne +
             hit * 0.92);
         fitPose(arm, leg, s);
+        leg.scale.y = 1 - 0.17 * seat;
       }
+      useProp(arms[1], act.drawn, act.inspect || 0, act.fire ?? -1, act.event);
     },
   };
 }
@@ -792,8 +886,34 @@ const brass = new T.MeshStandardMaterial({
   roughness: 0.36,
 });
 const goldLight = flat(0xffda8b),
-  felt = 0x311f49,
-  oak = 0x442236;
+  felt = finishSurface(0x392340, true),
+  oak = finishSurface(0x612d34, false);
+function finishSurface(color, cloth) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#dedede";
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    ctx.fillStyle = y % 2 ? "#00000012" : "#ffffff34";
+    for (let x = 0; x < 256; x += cloth ? 3 : 16) {
+      const grain = cloth
+        ? Math.random()
+        : Math.sin(x * 0.025 + y * 0.013) * 4 + Math.sin(y * 0.071);
+      ctx.fillRect(x, y + grain, cloth ? 2 : 17, 1);
+    }
+  }
+  const map = new T.CanvasTexture(canvas);
+  map.wrapS = map.wrapT = T.RepeatWrapping;
+  map.repeat.set(cloth ? 5 : 2, cloth ? 5 : 3);
+  return new T.MeshStandardMaterial({
+    color,
+    map,
+    roughness: cloth ? 0.92 : 0.34,
+    bumpMap: map,
+    bumpScale: 0.006,
+  });
+}
 const ring = (p, c, y, r, w) => {
   const a = band(p, c, 0, y, 0, r, w);
   a.rotation.x = pi / 2;
@@ -922,6 +1042,12 @@ function buildHall() {
         pi / 4;
       sparkle(alcove, 0, 4.4, 0.748, 0.416, goldLight);
     }
+    for (const s of [-1, 1]) {
+      box(alcove, brass, s * 2.22, 7.99, 0.53, 0.73, 0.11, 0.44, 0.03);
+      box(alcove, brass, s * 2.22, 1.14, 0.53, 0.79, 0.14, 0.44, 0.04);
+      box(alcove, brass, s * 1.52, 7.87, 0.47, 0.055, 1.13, 0.05).rotation.z =
+        s * 0.78;
+    }
     const lamp = group(alcove, 2.26, 3.8, 0.98);
     drum(lamp, brass, 0, 0, 0, 0.16, 2);
     drum(lamp, flat(0xffd18a), 0, 0.22, 0, 0.193, 1.18, 1, 8);
@@ -961,6 +1087,14 @@ function buildTable() {
     ).rotation.y = k % 4 ? 0 : pi / 4;
   }
   medallion(table, 2.28, 1.723);
+  for (let i = 0; i < 12; i++) {
+    const pivot = group(table);
+    pivot.rotation.y = (i * pi) / 6;
+    for (let s of [-1, 1])
+      box(pivot, brass, s * 0.14, 1.717, 2.88, 0.018, 0.012, 0.39).rotation.y =
+        -s * 0.77;
+    box(pivot, brass, 0, 1.721, 2.76, 0.097, 0.012, 0.097).rotation.y = pi / 4;
+  }
   batch(table);
 }
 buildTable();
@@ -975,6 +1109,10 @@ function seat(parent) {
   }
   box(g, 0x5b1228, 0, 0.91, -0.054, 2.04, 0.36, 1.71, 0.16);
   box(g, brass, 0, 2.282, -0.996, 1.974, 2.75, 0.34, 0.154);
+  for (const s of [-1, 1]) {
+    box(g, oak, s * 0.98, 1.38, 0.13, 0.2, 0.17, 1.15, 0.079);
+    box(g, brass, s * 0.98, 1.38, 0.67, 0.213, 0.181, 0.105, 0.04);
+  }
   box(g, 0x8c2145, 0, 2.26, -0.826, 1.803, 2.626, 0.34, 0.168);
   for (const x of [-0.54, 0, 0.54])
     for (const y of [1.71, 2.28, 2.85, 3.37])
@@ -1069,9 +1207,32 @@ function defeat(c, v, t) {
     1 - 0.999 * T.MathUtils.smoothstep(t, 1.74, 2.34),
   );
 }
-let demo, played;
+let demo,
+  played,
+  spinSpeed = 0,
+  magnify = 1,
+  manualUntil = 0;
+const touches = new Map();
+function spacing() {
+  const [a, b] = [...touches.values()];
+  return b ? Math.hypot(a.x - b.x, a.y - b.y) : 0;
+}
+canvas.addEventListener(
+  "wheel",
+  (e) => {
+    if (!document.querySelector("#overlay.editor:not([hidden])")) return;
+    e.preventDefault();
+    magnify = T.MathUtils.clamp(magnify + e.deltaY * 0.0007, 0.65, 1.16);
+  },
+  { passive: false },
+);
 export function preview(look, gear = {}, slot) {
   demo = byId[gear[slot]];
+  if (slot == null) {
+    magnify = 1;
+    turn = -0.18;
+    spinSpeed = 0;
+  }
   played = performance.now() / 1000;
 
   if (hero) stage.remove(hero.root);
@@ -1079,21 +1240,34 @@ export function preview(look, gear = {}, slot) {
   hero.root.scale.setScalar(1.1);
 }
 canvas.onpointerdown = (e) => {
+  if (room && !document.querySelector("#overlay.editor:not([hidden])")) return;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  spinSpeed = 0;
   drag = true;
-  if (room?.phase === "vote") {
-    drag = false;
-    return;
-  }
   canvas.setPointerCapture(e.pointerId);
 };
 canvas.onpointermove = (e) => {
-  if (
-    drag &&
-    (room?.phase !== "lobby" || document.querySelector("#overlay.editor"))
-  )
-    turn += e.movementX * 0.012;
+  const old = touches.get(e.pointerId);
+  if (!old) return;
+  const before = spacing(),
+    dx = e.clientX - old.x;
+  touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (before)
+    magnify = T.MathUtils.clamp(
+      magnify + (before - spacing()) * 0.003,
+      0.65,
+      1.16,
+    );
+  else {
+    turn += dx * 0.012;
+    spinSpeed = T.MathUtils.clamp(dx * 0.45, -5, 5);
+  }
+  manualUntil = performance.now() + 2400;
 };
-canvas.onlostpointercapture = () => (drag = false);
+canvas.onlostpointercapture = (e) => {
+  touches.delete(e.pointerId);
+  drag = touches.size > 0;
+};
 export function quality(reduced) {
   low = reduced;
   renderer.shadowMap.enabled = localStorage.shadows
@@ -1205,7 +1379,11 @@ export function shot() {
       ),
     };
   if (room.phase === "hint") return { focus: room.turn };
-  if (room.phase === "verdict") return { focus: room.removed };
+  if (room.phase === "last") return { focus: room.removed };
+  if (room.phase === "verdict")
+    return {
+      focus: room.performer && ms < 1900 ? room.performer : room.removed,
+    };
   if (["victory", "end"].includes(room.phase))
     return { focus: room.winner === "Impostor" ? room.impostor : null };
   if (room.phase === "reveal") {
@@ -1425,11 +1603,22 @@ function frame(ms) {
   if (menu) {
     scene.fog.density = 0.021;
     if (hero) {
-      hero.root.rotation.y = turn + Math.sin(t * 0.8) * 0.076;
+      if (edit && !drag) {
+        spinSpeed *= Math.exp(-dt * 4.2);
+        turn += dt * (spinSpeed + (ms > manualUntil ? 0.235 : 0));
+      }
+      if (edit) {
+        rim.intensity = 2.65;
+        fill.intensity = 1.14;
+      }
+      hero.root.rotation.y = turn + (!edit ? 0.07 * sin(t) : 0);
       const age = (ms / 1000 - played) % 3.1,
         show = demo?.slot === 7 || demo?.slot === 8;
       hero.root.position.set(0, 0, 0);
-      hero.root.scale.setScalar(1.1);
+      const fitting = edit
+        ? T.MathUtils.smoothstep(ms / 1000 - played, 0, 0.24)
+        : 1;
+      hero.root.scale.setScalar(1.06 + 0.04 * fitting);
       hero.animate(
         t,
         false,
@@ -1443,11 +1632,16 @@ function frame(ms) {
         false,
         0,
         age,
+        { drawn: edit, inspect: demo?.slot === 10 ? age * 2.03 : 0 },
       );
+      hero.effect(demo?.slot === 11 ? age : -1);
       if (demo?.slot === 9 && age < 2.48) defeat(hero, demo.v, age);
     }
     const tight = a < 1.09;
-    const dist = tight ? Math.max(14.55, 5.4 / a) : 8.98;
+    const dist =
+      (tight ? Math.max(15.1, 5.4 / a) : 9.18) *
+      (edit ? magnify : 1) *
+      (demo?.slot === 10 ? 1.12 : 1);
     // Portrait framing can put the eye behind the near wall of the salon.
     // Only the podium and the far side of the room belong in this shot.
     camera.near = Math.max(0.05, dist - 6);
@@ -1456,7 +1650,7 @@ function frame(ms) {
       ? edit
         ? 1.52 - dist * 0.133
         : 1.55 - dist * 0.085
-      : 1.47;
+      : 1.61;
     eye.set(offset, height + 0.99, dist);
     aim.set(offset, height, 0);
   } else {
@@ -1465,6 +1659,7 @@ function frame(ms) {
     if (
       focus &&
       (room.phase === "intro" ||
+        (verdict && room.performer && cos(focus.angle - yaw) < 0.5) ||
         (room.phase === "hint" &&
           (localStorage.comfort === "on" || cos(focus.angle - yaw) < 0.35)) ||
         (info.plan && previousSuspect && previousSuspect !== info.focus))
@@ -1494,7 +1689,7 @@ function frame(ms) {
             ? 6.7 -
               0.85 * Math.min(1, (elapsed() - info.plan.total + 3350) / 3100)
             : 6.7,
-      4.55 / a,
+      (verdict && room.performer && t0 < 1.9 ? 5.95 : 4.55) / a,
     );
     // On narrow screens the close-up camera can cross the opposite seat.
     camera.near = Math.max(0.05, (closeDist - 6) * zoom);
@@ -1504,6 +1699,10 @@ function frame(ms) {
       2.96 + 0.09 * Math.sin(t * 0.89),
     );
     const mid = eyeAt(yaw, radius, bad ? 3.4 : 2.52);
+    if (verdict && room.performer && t0 < 1.9) {
+      mid.x += cos(yaw) * 0.34;
+      mid.z -= sin(yaw) * 0.34;
+    }
     eye.copy(wide).lerp(follow, zoom);
     eye.y += Math.sin(pi * zoom) * 2;
     aim.set(0, 1.34, 0).lerp(mid, zoom);
@@ -1629,6 +1828,11 @@ function frame(ms) {
         chatting === p.id ? 0.38 + 0.31 * sin(t * 23) : 0,
       ),
       floor,
+      drawn: verdict && room.performer === p.id,
+      inspect:
+        verdict && room.performer === p.id ? Math.min(1, t0 / 1.3) * 2 * pi : 0,
+      fire: t0 - 1.6,
+      event: room.seq,
       win,
       icon:
         room.since + elapsed() - p.reaction?.at < 2150 ? p.reaction.icon : null,
@@ -1652,18 +1856,24 @@ function frame(ms) {
       (p.voted && voting ? 0.075 : 0);
     c.body.rotation.z += 0.02 * Math.sin(t + c.angle);
     c.root.rotation.y = c.angle + 0.056 * Math.sin(t * 0.77 + c.angle);
+    if (room.phase === "last" && room.removed === p.id) {
+      c.head.rotation.z += 0.09 * sin(3 * t0);
+      c.body.rotation.x += 0.12 * sin(2 * t0);
+    }
     if (room.phase === "reveal" && high) {
       c.head.rotation.y += 0.21 * sin(t0 * 4);
       if (localStorage.comfort !== "on")
         c.body.rotation.z += 0.028 * sin(35 * t0);
       c.ears.forEach((ear, i) => (ear.rotation.z += (i ? 1 : -1) * 0.19));
     }
-    if (removed && t0 < 0.45)
+    if (removed && !room.lastWords && !room.performer && t0 < 0.45)
       c.root.scale.multiplyScalar(
         0.001 + 0.999 * T.MathUtils.smoothstep(t0, 0, 0.45),
       );
-    if (info.question && high && t0 > info.plan.total / 1000 - 2.44)
-      defeat(c, byId[p.gear[9]]?.v || 0, t0 - info.plan.total / 1000 + 2.44);
+    c.effect(removed ? t0 - (room.performer ? 2.1 : 0.7) : -1);
+    if (removed && t0 > (room.performer ? 3.2 : 1.55))
+      defeat(c, byId[p.gear[9]]?.v || 0, t0 - (room.performer ? 3.2 : 1.55));
+
     if (removed && !spy) {
       c.head.rotation.y += 0.34 * sin(t0 * 7);
       c.head.rotation.x += 0.22;
@@ -1680,10 +1890,7 @@ function frame(ms) {
       );
       c.root.rotation.y = c.angle + 0.22 * sin(t0 * 2);
     }
-    if (removed && !spy)
-      c.root.scale.multiplyScalar(
-        1 - 0.999 * T.MathUtils.smoothstep(t0, 2.1, 3.8),
-      );
+
     if (spy && red) {
       if (revealEyes.parent !== c.head) c.head.add(revealEyes);
       revealEyes.visible = bad || t0 > 0.42;
